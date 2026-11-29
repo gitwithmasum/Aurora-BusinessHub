@@ -39,16 +39,16 @@ export function AuroraBrandTitle({
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0 select-none flex items-center", className)}>
+    <div className={cn("min-w-0 select-none flex items-center justify-center", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/brand/aurora-brand-text-unpremul.png"
         alt="Aurora BusinessHub"
-        width={570}
-        height={135}
+        width={567}
+        height={136}
         className={cn(
           "w-auto object-contain transition-transform duration-300 group-hover:brightness-110",
-          compact ? "h-[34px]" : "h-[40px]"
+          compact ? "h-[34px]" : "h-[42px]"
         )}
       />
     </div>

@@ -234,8 +234,8 @@ function SidebarContent({
       {/* Brand Header */}
       <div
         className={cn(
-          "flex items-center justify-between gap-2 px-3.5",
-          collapsed ? "pb-2 pt-3" : "pb-2.5 pt-3.5"
+          "relative flex items-center px-3.5",
+          collapsed ? "justify-center pb-2 pt-3" : "justify-center pb-2.5 pt-3.5"
         )}
       >
         <button
@@ -244,8 +244,8 @@ function SidebarContent({
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
-            "group flex cursor-pointer items-center overflow-hidden text-left transition-all focus:outline-none",
-            collapsed ? "w-full justify-center" : "min-w-0 flex-1 pl-1"
+            "group flex cursor-pointer items-center justify-center overflow-hidden transition-all focus:outline-none",
+            collapsed ? "w-full" : "min-w-0 flex-1 px-5"
           )}
         >
           {collapsed ? (
@@ -263,7 +263,7 @@ function SidebarContent({
             onClick={toggleSidebar}
             aria-label="Collapse sidebar"
             title="Collapse sidebar"
-            className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--aurora-glass-border)] bg-[var(--aurora-glass-bg-subtle)] text-[var(--aurora-text-muted)] transition-all hover:border-amber-300/40 hover:text-[var(--aurora-accent)] hover:shadow-[0_0_10px_rgba(245,186,75,0.2)] lg:flex"
+            className="absolute right-3.5 hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--aurora-glass-border)] bg-[var(--aurora-glass-bg-subtle)] text-[var(--aurora-text-muted)] transition-all hover:border-amber-300/40 hover:text-[var(--aurora-accent)] hover:shadow-[0_0_10px_rgba(245,186,75,0.2)] lg:flex"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </button>
