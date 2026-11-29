@@ -235,7 +235,7 @@ function SidebarContent({
       <div
         className={cn(
           "flex items-center justify-between gap-2 px-3.5",
-          collapsed ? "pb-2 pt-3" : "pb-3.5 pt-4"
+          collapsed ? "pb-2 pt-3" : "pb-4 pt-4"
         )}
       >
         <button
@@ -244,11 +244,17 @@ function SidebarContent({
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
-            "group flex cursor-pointer items-center gap-2.5 overflow-hidden text-left transition-all focus:outline-none",
+            "group flex cursor-pointer items-center gap-3.5 overflow-hidden text-left transition-all focus:outline-none",
             collapsed ? "w-full justify-center" : "min-w-0 flex-1"
           )}
         >
-          <AuroraLogoMark />
+          <AuroraLogoMark
+            className={cn(
+              collapsed
+                ? "h-9.5 w-9.5 rounded-[12px]"
+                : "h-11 w-11 rounded-[14px]"
+            )}
+          />
           {!collapsed && <AuroraBrandTitle compact />}
         </button>
 
@@ -267,7 +273,7 @@ function SidebarContent({
 
       {/* Futuristic Segmented Toggle Pill + Customize Trigger (Sidebar Only) */}
       {!collapsed && (
-        <div className="px-3 pt-2 pb-3">
+        <div className="px-3 pt-2.5 pb-3.5">
           <div className="aurora-glass-subtle flex items-center gap-1.5 rounded-2xl p-1.5">
             <div
               role="group"
