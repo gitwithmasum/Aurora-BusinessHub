@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Area,
   AreaChart,
@@ -12,9 +13,21 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, Sliders, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  BarChart3,
+  Calendar,
+  DollarSign,
+  LineChart as LineChartIcon,
+  Plus,
+  Sliders,
+  Sparkles,
+  TrendingUp,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { formatCompactNumber, formatCurrency } from "@/lib/utils/format";
+import { resolveDateWindow } from "@/lib/dashboard/live-adapter";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
 import {
   ChartCard,
@@ -244,6 +257,41 @@ function AnalyticsWorkspace() {
     }
   };
 
+  const applyDatePreset = (
+    preset: "all" | "this_month" | "last_30_days" | "last_7_days" | "this_year"
+  ) => {
+    if (preset === "all") {
+      setStartDate("");
+      setEndDate("");
+      return;
+    }
+    const { startDate: s, endDate: e } = resolveDateWindow(preset, 30);
+    setStartDate(s);
+    setEndDate(e);
+  };
+
+  const hasRevenueTrendData = Boolean(
+    data?.analytics?.trends &&
+      data.analytics.trends.length > 0 &&
+      data.analytics.trends.some(
+        (t) =>
+          Number(t.revenue || 0) > 0 ||
+          Number(t.grossProfit || 0) > 0 ||
+          Number(t.netProfit || 0) > 0
+      )
+  );
+
+  const hasCashTrendData = Boolean(
+    data?.analytics?.trends &&
+      data.analytics.trends.length > 0 &&
+      data.analytics.trends.some(
+        (t) =>
+          Number(t.cashInflow || 0) > 0 ||
+          Number(t.cashOutflow || 0) > 0 ||
+          Number(t.purchases || 0) > 0
+      )
+  );
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -279,7 +327,73 @@ function AnalyticsWorkspace() {
 
       {tab === "overview" && data && (
         <div className="space-y-5">
-          <GlassCard padding="sm">
+          {/* Aurora AI Executive Diagnostic Brief */}
+          <GlassCard variant="elevated" className="border-amber-300/25 bg-gradient-to-r from-slate-950/80 via-slate-900/60 to-amber-950/20">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-400/10 text-amber-300 shadow-[0_0_15px_rgba(245,186,75,0.25)]">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-white tracking-wide">
+                      Aurora AI Executive Diagnostic Brief
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      REAL-TIME SYNTHESIS
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Live operational diagnostic synthesized across sales, COGS margin, inventory valuation and active channel volume.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300">
+                  Gross Margin: <strong className="text-amber-300 font-mono font-bold">{data.analytics.summary.totalRevenue > 0 ? Math.round((data.analytics.summary.grossProfit / data.analytics.summary.totalRevenue) * 100) : 0}%</strong>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300">
+                  Turnover: <strong className="text-cyan-400 font-mono font-bold">{data.analytics.summary.inventoryTurnover}x</strong>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300">
+                  Stock Alerts: <strong className={data.stockAlerts.length > 0 ? "text-amber-400 font-mono font-bold" : "text-emerald-400 font-mono font-bold"}>{data.stockAlerts.length} Active</strong>
+                </div>
+              </div>
+            </div>
+          </GlassCard>
+
+          {/* Filters & Quick Presets */}
+          <GlassCard padding="sm" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--aurora-glass-border)] pb-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-mono font-semibold text-[var(--aurora-text-muted)] mr-1">
+                  PRESETS:
+                </span>
+                {[
+                  { label: "All Time", key: "all" },
+                  { label: "This Month", key: "this_month" },
+                  { label: "Last 30 Days", key: "last_30_days" },
+                  { label: "Last 7 Days", key: "last_7_days" },
+                  { label: "This Year", key: "this_year" },
+                ].map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => applyDatePreset(p.key as any)}
+                    className="cursor-pointer rounded-full border border-[var(--aurora-glass-border)] bg-[var(--aurora-glass-bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--aurora-text)] transition-all hover:border-amber-300/40 hover:bg-[var(--aurora-accent)]/10 hover:text-[var(--aurora-accent)]"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="text-[11px] font-mono text-[var(--aurora-text-muted)]">
+                {startDate && endDate ? `${startDate} → ${endDate}` : "Showing All Recorded Range"}
+              </div>
+            </div>
+
             <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
               <GlassInput type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-8 text-xs" />
               <GlassInput type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-8 text-xs" />
@@ -343,30 +457,83 @@ function AnalyticsWorkspace() {
 
           <div className="grid gap-5 lg:grid-cols-2">
             <ChartCard title="Revenue, Profit & Expense Trends" loading={loading}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.analytics.trends}>
-                  <CartesianGrid strokeDasharray="4 4" stroke="var(--aurora-chart-grid)" />
-                  <XAxis dataKey="month" stroke="var(--aurora-text-muted)" fontSize={11} />
-                  <YAxis stroke="var(--aurora-text-muted)" fontSize={11} tickFormatter={(v) => formatCompactNumber(Number(v))} />
-                  <Tooltip content={<GlassChartTooltip valueFormatter={(v) => formatCurrency(v)} />} />
-                  <Area type="monotone" dataKey="revenue" name="Revenue" stroke="var(--aurora-chart-1)" fillOpacity={0.2} fill="var(--aurora-chart-1)" />
-                  <Area type="monotone" dataKey="netProfit" name="Net Profit" stroke="var(--aurora-chart-2)" fillOpacity={0.2} fill="var(--aurora-chart-2)" />
-                </AreaChart>
-              </ResponsiveContainer>
+              {!hasRevenueTrendData ? (
+                <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--aurora-border)] bg-[rgba(15,23,42,0.35)] p-6 text-center">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--aurora-border)] bg-[var(--aurora-bg-surface)] text-[var(--aurora-accent)] shadow-[0_0_20px_rgba(245,186,75,0.15)]">
+                    <LineChartIcon className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-semibold text-[var(--aurora-text-strong)]">
+                    No Revenue or Profit Trends Recorded
+                  </p>
+                  <p className="mt-1 max-w-sm text-xs text-[var(--aurora-text-muted)]">
+                    Monthly revenue progression, gross margin, and operating net profits will automatically plot here once sales orders are recorded.
+                  </p>
+                  <Link
+                    href="/sales"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--aurora-accent-border)] bg-[var(--aurora-accent)]/10 px-4 py-1.5 text-xs font-medium text-[var(--aurora-accent)] transition-all hover:bg-[var(--aurora-accent)]/20 hover:shadow-[0_0_15px_rgba(245,186,75,0.25)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Record First Sale
+                  </Link>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={data.analytics.trends} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="analyticsRevGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.42} />
+                        <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.02} />
+                      </linearGradient>
+                      <linearGradient id="analyticsProfitGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#34d399" stopOpacity={0.42} />
+                        <stop offset="95%" stopColor="#34d399" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="4 4" stroke="rgba(255, 255, 255, 0.08)" />
+                    <XAxis dataKey="month" stroke="var(--aurora-text-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis stroke="var(--aurora-text-muted)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactNumber(Number(v))} />
+                    <Tooltip content={<GlassChartTooltip valueFormatter={(v) => formatCurrency(v)} />} />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#38bdf8" strokeWidth={2.4} fill="url(#analyticsRevGrad)" dot={{ r: 3.5, strokeWidth: 1.5, fill: "#38bdf8" }} activeDot={{ r: 5.5 }} />
+                    <Area type="monotone" dataKey="grossProfit" name="Gross Profit" stroke="#34d399" strokeWidth={2} fill="url(#analyticsProfitGrad)" dot={{ r: 3.5, strokeWidth: 1.5, fill: "#34d399" }} activeDot={{ r: 5.5 }} />
+                    <Area type="monotone" dataKey="expenses" name="Operating Expenses" stroke="#fbbf24" strokeWidth={1.8} fillOpacity={0} dot={{ r: 3, strokeWidth: 1.5, fill: "#fbbf24" }} activeDot={{ r: 5 }} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </ChartCard>
 
             <ChartCard title="Cash Flow & Purchase Trends" loading={loading}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.analytics.trends}>
-                  <CartesianGrid strokeDasharray="4 4" stroke="var(--aurora-chart-grid)" />
-                  <XAxis dataKey="month" stroke="var(--aurora-text-muted)" fontSize={11} />
-                  <YAxis stroke="var(--aurora-text-muted)" fontSize={11} tickFormatter={(v) => formatCompactNumber(Number(v))} />
-                  <Tooltip content={<GlassChartTooltip valueFormatter={(v) => formatCurrency(v)} />} />
-                  <Bar dataKey="cashInflow" name="Cash Inflow" fill="var(--aurora-chart-2)" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="cashOutflow" name="Cash Outflow" fill="var(--aurora-chart-3)" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="purchases" name="Purchases" fill="var(--aurora-chart-4)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              {!hasCashTrendData ? (
+                <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--aurora-border)] bg-[rgba(15,23,42,0.35)] p-6 text-center">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--aurora-border)] bg-[var(--aurora-bg-surface)] text-[var(--aurora-accent)] shadow-[0_0_20px_rgba(245,186,75,0.15)]">
+                    <BarChart3 className="h-6 w-6" />
+                  </div>
+                  <p className="text-sm font-semibold text-[var(--aurora-text-strong)]">
+                    No Cash Flow or Purchase Data
+                  </p>
+                  <p className="mt-1 max-w-sm text-xs text-[var(--aurora-text-muted)]">
+                    Real-time cash inflows from collections, supplier procurement payments, and operational cash outflows will appear here.
+                  </p>
+                  <Link
+                    href="/finance"
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--aurora-accent-border)] bg-[var(--aurora-accent)]/10 px-4 py-1.5 text-xs font-medium text-[var(--aurora-accent)] transition-all hover:bg-[var(--aurora-accent)]/20 hover:shadow-[0_0_15px_rgba(245,186,75,0.25)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    View Finance Ledger
+                  </Link>
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.analytics.trends} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="4 4" stroke="rgba(255, 255, 255, 0.08)" />
+                    <XAxis dataKey="month" stroke="var(--aurora-text-muted)" fontSize={11} tickLine={false} axisLine={false} />
+                    <YAxis stroke="var(--aurora-text-muted)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactNumber(Number(v))} />
+                    <Tooltip content={<GlassChartTooltip valueFormatter={(v) => formatCurrency(v)} />} />
+                    <Bar dataKey="cashInflow" name="Cash Inflow" fill="#34d399" maxBarSize={36} radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="cashOutflow" name="Cash Outflow" fill="#fbbf24" maxBarSize={36} radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="purchases" name="Purchases" fill="#a78bfa" maxBarSize={36} radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </ChartCard>
           </div>
         </div>
