@@ -235,7 +235,7 @@ function SidebarContent({
       <div
         className={cn(
           "flex items-center justify-between gap-2 px-3.5",
-          collapsed ? "pb-2 pt-3" : "pb-4 pt-4"
+          collapsed ? "pb-2 pt-3" : "pb-2.5 pt-3.5"
         )}
       >
         <button
@@ -244,7 +244,7 @@ function SidebarContent({
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
-            "group flex cursor-pointer items-center gap-3.5 overflow-hidden text-left transition-all focus:outline-none",
+            "group flex cursor-pointer items-center gap-3 overflow-hidden text-left transition-all focus:outline-none",
             collapsed ? "w-full justify-center" : "min-w-0 flex-1"
           )}
         >
@@ -270,6 +270,16 @@ function SidebarContent({
           </button>
         )}
       </div>
+
+      {/* Cybernetic Accent Hairline with Centered 4-Point Star */}
+      {!collapsed && (
+        <div className="relative mx-3.5 mb-1.5 flex items-center justify-center">
+          <div className="h-[1px] w-full bg-gradient-to-r from-transparent via-amber-400/35 to-transparent shadow-[0_0_8px_rgba(245,186,75,0.3)]" />
+          <span className="absolute flex h-2 w-2 items-center justify-center text-[10px] text-amber-300 drop-shadow-[0_0_6px_rgba(245,186,75,0.9)]">
+            ✦
+          </span>
+        </div>
+      )}
 
       {/* Futuristic Segmented Toggle Pill + Customize Trigger (Sidebar Only) */}
       {!collapsed && (
