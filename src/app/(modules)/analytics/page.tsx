@@ -15,14 +15,8 @@ import {
 } from "recharts";
 import {
   AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
-  Award,
   BarChart3,
-  Calendar,
-  CheckCircle2,
   Clock,
-  DollarSign,
   FileDown,
   Flame,
   Globe,
@@ -30,14 +24,11 @@ import {
   MessageCircle,
   PieChart,
   Plus,
-  Repeat,
   Share2,
-  ShieldCheck,
   Sliders,
   Snowflake,
   Sparkles,
   Store,
-  TrendingDown,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -420,10 +411,10 @@ function AnalyticsWorkspace() {
         description: "Your comprehensive analytics intelligence report has been downloaded.",
         tone: "success",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast({
         title: "Export Failed",
-        description: err?.message || "Could not generate PDF report.",
+        description: err instanceof Error ? err.message : "Could not generate PDF report.",
         tone: "error",
       });
     } finally {
@@ -622,17 +613,19 @@ function AnalyticsWorkspace() {
                 <span className="text-[11px] font-mono font-semibold text-[var(--aurora-text-muted)] mr-1">
                   PRESETS:
                 </span>
-                {[
-                  { label: "All Time", key: "all" },
-                  { label: "This Month", key: "this_month" },
-                  { label: "Last 30 Days", key: "last_30_days" },
-                  { label: "Last 7 Days", key: "last_7_days" },
-                  { label: "This Year", key: "this_year" },
-                ].map((p) => (
+                {(
+                  [
+                    { label: "All Time", key: "all" },
+                    { label: "This Month", key: "this_month" },
+                    { label: "Last 30 Days", key: "last_30_days" },
+                    { label: "Last 7 Days", key: "last_7_days" },
+                    { label: "This Year", key: "this_year" },
+                  ] as const
+                ).map((p) => (
                   <button
                     key={p.key}
                     type="button"
-                    onClick={() => applyDatePreset(p.key as any)}
+                    onClick={() => applyDatePreset(p.key)}
                     className="cursor-pointer rounded-full border border-[var(--aurora-glass-border)] bg-[var(--aurora-glass-bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--aurora-text)] transition-all hover:border-amber-300/40 hover:bg-[var(--aurora-accent)]/10 hover:text-[var(--aurora-accent)]"
                   >
                     {p.label}
