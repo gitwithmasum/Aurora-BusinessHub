@@ -328,6 +328,80 @@ export function computeBusinessAnalytics(
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([month, newCustomers]) => ({ month, newCustomers }));
 
+  // Omnichannel Breakdown (Showroom, Website, Facebook Shop, WhatsApp)
+  const channelMap = new Map<
+    string,
+    { orders: number; revenue: number; cogs: number; grossProfit: number }
+  >();
+  const STANDARD_CHANNELS = ["Showroom", "Website", "Facebook Shop", "WhatsApp"];
+  for (const ch of STANDARD_CHANNELS) {
+    channelMap.set(ch, { orders: 0, revenue: 0, cogs: 0, grossProfit: 0 });
+  }
+  for (const s of completedSales) {
+    const ch = s.channel || "Showroom";
+    const cur = channelMap.get(ch) ?? { orders: 0, revenue: 0, cogs: 0, grossProfit: 0 };
+    cur.orders += 1;
+    cur.revenue += Number(s.grand_total);
+    cur.cogs += Number(s.cogs_total);
+    cur.grossProfit += Number(s.grand_total) - Number(s.cogs_total);
+    channelMap.set(ch, cur);
+  }
+  const channelBreakdown = Array.from(channelMap.entries()).map(([ch, val]) => ({
+    channel: ch,
+    orders: val.orders,
+    revenue: round2(val.revenue),
+    cogs: round2(val.cogs),
+    grossProfit: round2(val.grossProfit),
+    aov: val.orders > 0 ? round2(val.revenue / val.orders) : 0,
+    sharePct: totalRevenue > 0 ? round2((val.revenue / totalRevenue) * 100) : 0,
+  }));
+
+  // Customer Cohort & Repeat Retention Metrics
+  const totalCustomers = data.customers.length;
+  const repeatCustomers = data.customers.filter((c) => Number(c.total_orders) > 1).length;
+  const newCustomers = Math.max(0, totalCustomers - repeatCustomers);
+  const repeatRatePct =
+    totalCustomers > 0 ? round2((repeatCustomers / totalCustomers) * 100) : 0;
+  const avgLtv = totalCustomers > 0 ? round2(totalRevenue / totalCustomers) : 0;
+  const repeatCustomerOrders = data.customers
+    .filter((c) => Number(c.total_orders) > 1)
+    .reduce((acc, c) => acc + Number(c.total_orders), 0);
+  const avgOrderFrequency =
+    repeatCustomers > 0 ? round2(repeatCustomerOrders / repeatCustomers) : 1;
+  const customerCohort = {
+    totalCustomers,
+    repeatCustomers,
+    newCustomers,
+    repeatRatePct,
+    avgLtv,
+    avgOrderFrequency,
+  };
+
+  // Predictive Cash Flow & Runway Forecast
+  const totalCashInflow = trends.reduce((acc, t) => acc + t.cashInflow, 0);
+  const totalCashOutflow = trends.reduce((acc, t) => acc + t.cashOutflow, 0);
+  const avgMonthlyInflow =
+    trends.length > 0 ? totalCashInflow / trends.length : totalRevenue;
+  const avgMonthlyOutflow =
+    trends.length > 0 ? totalCashOutflow / trends.length : totalExpenses;
+  const netMonthlyVelocity = round2(avgMonthlyInflow - avgMonthlyOutflow);
+  const day30Projection = round2(netMonthlyVelocity);
+  const day60Projection = round2(netMonthlyVelocity * 2);
+  const day90Projection = round2(netMonthlyVelocity * 3);
+  const cashFlowForecast = {
+    netMonthlyVelocity,
+    day30Projection,
+    day60Projection,
+    day90Projection,
+    status:
+      netMonthlyVelocity > 0
+        ? ("surplus" as const)
+        : netMonthlyVelocity === 0
+        ? ("balanced" as const)
+        : ("burn_alert" as const),
+    burnRate: Math.abs(round2(avgMonthlyOutflow)),
+  };
+
   return {
     summary: {
       totalRevenue,
@@ -348,6 +422,9 @@ export function computeBusinessAnalytics(
     expenseAnalysis,
     supplierPerformance,
     customerGrowth,
+    channelBreakdown,
+    customerCohort,
+    cashFlowForecast,
   };
 }
 

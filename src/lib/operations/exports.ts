@@ -119,6 +119,246 @@ export function exportDocumentPdf(params: {
   );
 }
 
+export interface ExecutivePdfData {
+  businessName?: string;
+  organizationName?: string;
+  generatedAt?: string;
+  dateRangeText?: string;
+  summary: {
+    totalRevenue: number;
+    totalCogs: number;
+    grossProfit: number;
+    grossMarginPct: number;
+    totalExpenses: number;
+    netProfit: number;
+    stockValuation: number;
+    inventoryTurnover: number;
+    totalOrders: number;
+    totalCustomers: number;
+  };
+  channels?: {
+    channel: string;
+    orders: number;
+    revenue: number;
+    grossProfit: number;
+    aov: number;
+    sharePct: number;
+  }[];
+  cohort?: {
+    totalCustomers: number;
+    repeatCustomers: number;
+    repeatRatePct: number;
+    avgLtv: number;
+    avgOrderFrequency: number;
+  };
+  expenses?: { name: string; value: number }[];
+  stockAlerts?: {
+    sku: string;
+    name: string;
+    onHand: number;
+    conditions: string[];
+    suggestedReorderQty: number;
+  }[];
+  forecast?: {
+    day30Projection: number;
+    day60Projection: number;
+    day90Projection: number;
+    status: string;
+  };
+}
+
+export function exportExecutiveAnalyticsPdf(
+  data: ExecutivePdfData,
+  filename = "Aurora_Executive_Analytics_Report.pdf"
+) {
+  const doc = new jsPDF();
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // Premium Header Banner
+  doc.setFillColor(15, 23, 42); // slate-900
+  doc.rect(0, 0, pageWidth, 28, "F");
+
+  // Gold accent strip
+  doc.setFillColor(245, 186, 75); // amber gold
+  doc.rect(0, 27, pageWidth, 1.5, "F");
+
+  doc.setFontSize(14);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(245, 186, 75);
+  doc.text(data.businessName || "AURORA BUSINESS HUB", 14, 12);
+
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(226, 232, 240);
+  doc.text("EXECUTIVE BUSINESS INTELLIGENCE & ANALYTICS REPORT", 14, 18);
+
+  doc.setFontSize(8);
+  doc.setTextColor(148, 163, 184);
+  const metaText = `Org: ${data.organizationName || "Aurora Luxury Fragrance"}  |  Generated: ${
+    data.generatedAt || new Date().toLocaleString()
+  }  |  Period: ${data.dateRangeText || "All Time"}`;
+  doc.text(metaText, 14, 24);
+
+  let curY = 36;
+
+  // 1. Executive Summary Table
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(15, 23, 42);
+  doc.text("1. Executive Financial & Inventory Performance", 14, curY);
+
+  autoTable(doc, {
+    startY: curY + 2,
+    head: [["Metric", "Value", "Metric", "Value"]],
+    body: [
+      [
+        "Total Revenue",
+        `BDT ${Number(data.summary.totalRevenue || 0).toLocaleString()}`,
+        "Stock Valuation",
+        `BDT ${Number(data.summary.stockValuation || 0).toLocaleString()}`,
+      ],
+      [
+        "Gross Profit",
+        `BDT ${Number(data.summary.grossProfit || 0).toLocaleString()} (${data.summary.grossMarginPct}%)`,
+        "Inventory Turnover",
+        `${data.summary.inventoryTurnover}x`,
+      ],
+      [
+        "Total Expenses",
+        `BDT ${Number(data.summary.totalExpenses || 0).toLocaleString()}`,
+        "Completed Orders",
+        `${data.summary.totalOrders}`,
+      ],
+      [
+        "Net Operating Profit",
+        `BDT ${Number(data.summary.netProfit || 0).toLocaleString()}`,
+        "Total CRM Customers",
+        `${data.summary.totalCustomers}`,
+      ],
+    ],
+    styles: { fontSize: 8.5, cellPadding: 2.2 },
+    headStyles: { fillColor: [15, 23, 42], textColor: [245, 186, 75] },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+  });
+
+  curY = ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? curY + 30) + 7;
+
+  // 2. Omnichannel Matrix
+  if (data.channels && data.channels.length > 0) {
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text("2. Omnichannel Profitability Matrix", 14, curY);
+
+    autoTable(doc, {
+      startY: curY + 2,
+      head: [["Sales Channel", "Orders", "Revenue (BDT)", "Gross Margin", "AOV (BDT)", "Share"]],
+      body: data.channels.map((ch) => [
+        ch.channel,
+        String(ch.orders),
+        Number(ch.revenue).toLocaleString(),
+        Number(ch.grossProfit).toLocaleString(),
+        Number(ch.aov).toLocaleString(),
+        `${ch.sharePct}%`,
+      ]),
+      styles: { fontSize: 8.5, cellPadding: 2.2 },
+      headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255] },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+    });
+
+    curY = ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? curY + 30) + 7;
+  }
+
+  // 3. Customer Retention & 30/60/90 Runway (Two Columns or Stacked)
+  if (data.cohort) {
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text("3. Customer Cohort & Repeat Retention Rate", 14, curY);
+
+    autoTable(doc, {
+      startY: curY + 2,
+      head: [["Total CRM", "Repeat Buyers", "Retention Rate", "Avg Orders/Repeat", "Estimated LTV"]],
+      body: [
+        [
+          String(data.cohort.totalCustomers),
+          String(data.cohort.repeatCustomers),
+          `${data.cohort.repeatRatePct}%`,
+          `${data.cohort.avgOrderFrequency}x`,
+          `BDT ${Number(data.cohort.avgLtv).toLocaleString()}`,
+        ],
+      ],
+      styles: { fontSize: 8.5, cellPadding: 2.2 },
+      headStyles: { fillColor: [16, 185, 129], textColor: [255, 255, 255] },
+    });
+
+    curY = ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? curY + 20) + 7;
+  }
+
+  // 4. Predictive Cash Runway Forecast
+  if (data.forecast) {
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text("4. 30 / 60 / 90 Days Predictive Cash Flow & Runway Forecast", 14, curY);
+
+    autoTable(doc, {
+      startY: curY + 2,
+      head: [["Projection Horizon", "Estimated Net Position (BDT)", "Runway Assessment"]],
+      body: [
+        ["30 Days Forward", Number(data.forecast.day30Projection).toLocaleString(), data.forecast.status.toUpperCase()],
+        ["60 Days Forward", Number(data.forecast.day60Projection).toLocaleString(), data.forecast.status.toUpperCase()],
+        ["90 Days Forward", Number(data.forecast.day90Projection).toLocaleString(), data.forecast.status.toUpperCase()],
+      ],
+      styles: { fontSize: 8.5, cellPadding: 2.2 },
+      headStyles: { fillColor: [56, 189, 248], textColor: [15, 23, 42] },
+    });
+
+    curY = ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? curY + 20) + 7;
+  }
+
+  // 5. Stock Alert & Liquidation Radar (if space permits or page break)
+  if (data.stockAlerts && data.stockAlerts.length > 0) {
+    if (curY > 230) {
+      doc.addPage();
+      curY = 20;
+    }
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text("5. Stock Alerts & Reorder Radar", 14, curY);
+
+    autoTable(doc, {
+      startY: curY + 2,
+      head: [["SKU", "Product Name", "On Hand", "Triggered Conditions", "Suggested Reorder"]],
+      body: data.stockAlerts.slice(0, 8).map((a) => [
+        a.sku,
+        a.name,
+        String(a.onHand),
+        a.conditions.join(", "),
+        a.suggestedReorderQty > 0 ? `+${a.suggestedReorderQty}` : "None",
+      ]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [245, 158, 11], textColor: [15, 23, 42] },
+    });
+
+    curY = ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? curY + 30) + 7;
+  }
+
+  // Footer note
+  const pageHeight = doc.internal.pageSize.getHeight();
+  doc.setFontSize(7.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text(
+    "CONFIDENTIAL & PROPRIETARY — Generated automatically by Aurora BusinessHub Executive Engine.",
+    14,
+    pageHeight - 8
+  );
+
+  doc.save(filename.endsWith(".pdf") ? filename : `${filename}.pdf`);
+}
+
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
