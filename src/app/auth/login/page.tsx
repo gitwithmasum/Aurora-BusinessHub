@@ -10,7 +10,7 @@ import { z } from "zod";
 import { loginSchema } from "@/lib/validators/part2";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/env";
-import { AuroraLogoMark } from "@/components/brand/AuroraLogo";
+import { AuroraBrandTitle } from "@/components/brand/AuroraLogo";
 import {
   FormField,
   GlassBadge,
@@ -86,7 +86,7 @@ export default function LoginPage() {
         <GlassCardHeader>
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <AuroraLogoMark className="h-9 w-9" />
+              <AuroraBrandTitle className="h-9" />
               <GlassBadge tone={configured ? "success" : "warning"}>
                 {configured ? "Supabase Auth Connected" : "Supabase Not Configured"}
               </GlassBadge>

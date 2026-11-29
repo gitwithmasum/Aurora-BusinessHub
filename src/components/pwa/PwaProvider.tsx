@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Download, WifiOff, X } from "lucide-react";
-import { AuroraLogoMark } from "@/components/brand/AuroraLogo";
 import { GlassButton } from "@/components/ui";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -96,7 +95,9 @@ export function PwaProvider() {
 
       {installPrompt && !dismissed && (
         <div className="fixed right-4 bottom-4 z-50 flex max-w-xs items-center gap-3 rounded-2xl border border-[var(--aurora-glass-border-strong)] bg-[var(--aurora-glass-bg-elevated)] p-3 shadow-[var(--aurora-glass-shadow)] backdrop-blur-xl">
-          <AuroraLogoMark className="h-9 w-9" />
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-amber-400/20 via-slate-900/60 to-slate-950/80 text-[11px] font-bold tracking-wider text-amber-300 shadow-[0_0_12px_rgba(245,186,75,0.25)]">
+            HUB
+          </span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-semibold text-[var(--aurora-text-strong)]">
               Install Aurora BusinessHub

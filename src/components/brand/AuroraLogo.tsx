@@ -47,8 +47,8 @@ export function AuroraBrandTitle({
         width={570}
         height={135}
         className={cn(
-          "w-auto object-contain transition-transform duration-300",
-          compact ? "h-[32px]" : "h-[38px]"
+          "w-auto object-contain transition-transform duration-300 group-hover:brightness-110",
+          compact ? "h-[34px]" : "h-[40px]"
         )}
       />
     </div>

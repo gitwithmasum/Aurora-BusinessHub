@@ -38,7 +38,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useWorkspace } from "@/context/WorkspaceContext";
 import { ROLE_LABELS } from "@/lib/auth/rbac";
 import { cn } from "@/lib/utils/cn";
-import { AuroraBrandTitle, AuroraLogoMark } from "@/components/brand/AuroraLogo";
+import { AuroraBrandTitle } from "@/components/brand/AuroraLogo";
 import { CustomizeSidebarDialog } from "./CustomizeSidebarDialog";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -244,18 +244,17 @@ function SidebarContent({
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
-            "group flex cursor-pointer items-center gap-3 overflow-hidden text-left transition-all focus:outline-none",
-            collapsed ? "w-full justify-center" : "min-w-0 flex-1"
+            "group flex cursor-pointer items-center overflow-hidden text-left transition-all focus:outline-none",
+            collapsed ? "w-full justify-center" : "min-w-0 flex-1 pl-1"
           )}
         >
-          <AuroraLogoMark
-            className={cn(
-              collapsed
-                ? "h-9.5 w-9.5 rounded-[12px]"
-                : "h-11 w-11 rounded-[14px]"
-            )}
-          />
-          {!collapsed && <AuroraBrandTitle compact />}
+          {collapsed ? (
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-amber-400/20 via-slate-900/60 to-slate-950/80 text-[11px] font-bold tracking-wider text-amber-300 shadow-[0_0_12px_rgba(245,186,75,0.25)] transition-transform group-hover:scale-105">
+              HUB
+            </span>
+          ) : (
+            <AuroraBrandTitle />
+          )}
         </button>
 
         {!collapsed && (
