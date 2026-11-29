@@ -82,7 +82,10 @@ function OrdersInvoicesWorkspace() {
   );
 
   const loadData = React.useCallback(async () => {
-    if (!activeOrg) return;
+    if (!activeOrg) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(

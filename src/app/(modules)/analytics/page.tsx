@@ -57,154 +57,19 @@ import {
   useToast,
 } from "@/components/ui";
 
-interface AnalyticsPayload {
-  analytics: {
-    summary: {
-      totalRevenue: number;
-      totalCogs: number;
-      grossProfit: number;
-      totalExpenses: number;
-      netProfit: number;
-      salesGrowthPct: number;
-      stockValuation: number;
-      inventoryTurnover: number;
-      totalOrders: number;
-      totalCustomers: number;
-      adSpend: number;
-      adRevenue: number;
-      adContribution: number;
-    };
-    trends: {
-      month: string;
-      revenue: number;
-      grossProfit: number;
-      netProfit: number;
-      expenses: number;
-      purchases: number;
-      cashInflow: number;
-      cashOutflow: number;
-    }[];
-    expenseAnalysis: { name: string; value: number }[];
-    supplierPerformance: {
-      id: string;
-      name: string;
-      leadTimeDays: number;
-      rating: number;
-      verificationStatus: string;
-      purchaseReceipts: number;
-      totalSpend: number;
-    }[];
-    customerGrowth: { month: string; newCustomers: number }[];
-    channelBreakdown?: {
-      channel: string;
-      orders: number;
-      revenue: number;
-      cogs: number;
-      grossProfit: number;
-      aov: number;
-      sharePct: number;
-    }[];
-    customerCohort?: {
-      totalCustomers: number;
-      repeatCustomers: number;
-      newCustomers: number;
-      repeatRatePct: number;
-      avgLtv: number;
-      avgOrderFrequency: number;
-    };
-    cashFlowForecast?: {
-      netMonthlyVelocity: number;
-      day30Projection: number;
-      day60Projection: number;
-      day90Projection: number;
-      status: "surplus" | "balanced" | "burn_alert";
-      burnRate: number;
-    };
-  };
-  monthly: {
-    current: {
-      month: string;
-      revenue: number;
-      expenses: number;
-      grossProfit: number;
-      netProfit: number;
-      orders: number;
-      customers: number;
-      inventoryPurchases: number;
-      marketingSpend: number;
-      cashInflow: number;
-      cashOutflow: number;
-      bestSellingBrand: string;
-      bestSellingProduct: string;
-    };
-    momDeltas: {
-      revenuePct: number;
-      expensesPct: number;
-      grossProfitPct: number;
-      netProfitPct: number;
-      ordersPct: number;
-    };
-  };
-  stockAlerts: {
-    productId: string;
-    sku: string;
-    name: string;
-    onHand: number;
-    minStock: number;
-    unitsSoldWindow: number;
-    avgDailyDemand: number;
-    suggestedReorderQty: number;
-    conditions: string[];
-    earliestExpiry: string | null;
-  }[];
-  alertConfig: {
-    overstockMultiplier: number;
-    fastMovingWindowDays: number;
-    fastMovingMinUnits: number;
-    slowMovingWindowDays: number;
-    expiryWarningDays: number;
-    defaultLeadTimeDays: number;
-    safetyStockDays: number;
-  };
-  perfume: {
-    bestSellingPerfumes: {
-      productId: string;
-      sku: string;
-      name: string;
-      brand: string;
-      volumeMl: string;
-      unitsSold: number;
-      revenue: number;
-      profit: number;
-    }[];
-    mostProfitablePerfumes: { name: string; brand: string; profit: number; unitsSold: number }[];
-    highestRevenueProducts: { name: string; brand: string; revenue: number }[];
-    repeatPurchaseProducts: { name: string; orderCount: number; repeatCustomerCount: number }[];
-    bestSellingBrands: { name: string; units: number; revenue: number }[];
-    bestSellingVolumes: { name: string; units: number; revenue: number }[];
-    fragranceFamilies: { name: string; units: number; revenue: number }[];
-    customerPreferences: {
-      topConcentrations: { name: string; units: number }[];
-      topChannels: { channel: string; units: number }[];
-    };
-    slowMovingPerfumes: { sku: string; name: string; brand: string }[];
-    seasonalTrends: { month: string; units: number; revenue: number }[];
-  };
-  dimensions: {
-    categories: { id: string; name: string }[];
-    brands: { id: string; name: string }[];
-    products: { id: string; name: string; sku: string }[];
-    suppliers: { id: string; name: string }[];
-  };
-}
+import {
+  type AnalyticsPayload,
+  SAMPLE_ANALYTICS_PAYLOAD,
+} from "@/data/demo/analytics-sample";
 
 function AnalyticsWorkspace() {
   const { activeOrg } = useAuth();
   const { toast } = useToast();
 
   const [tab, setTab] = React.useState<"overview" | "monthly" | "alerts" | "perfume">("overview");
-  const [data, setData] = React.useState<AnalyticsPayload | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const [data, setData] = React.useState<AnalyticsPayload | null>(() => SAMPLE_ANALYTICS_PAYLOAD);
+  const [loading, setLoading] = React.useState(false);
+  const [sampleMode, setSampleMode] = React.useState(!activeOrg);
 
   const [startDate, setStartDate] = React.useState("");
   const [endDate, setEndDate] = React.useState("");
@@ -423,7 +288,12 @@ function AnalyticsWorkspace() {
   };
 
   const loadAnalytics = React.useCallback(async () => {
-    if (!activeOrg) return;
+    if (!activeOrg) {
+      setData(SAMPLE_ANALYTICS_PAYLOAD);
+      setSampleMode(true);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const qs = new URLSearchParams({
@@ -441,7 +311,15 @@ function AnalyticsWorkspace() {
       const res = await fetch(`/api/analytics?${qs.toString()}`);
       const json = await res.json();
       if (res.ok) {
-        setData(json);
+        const isDbEmpty =
+          (!json.analytics?.summary?.totalRevenue || json.analytics.summary.totalRevenue === 0) &&
+          (!json.analytics?.trends || json.analytics.trends.length === 0);
+
+        if (isDbEmpty && sampleMode) {
+          setData(SAMPLE_ANALYTICS_PAYLOAD);
+        } else {
+          setData(json);
+        }
         const c = json.alertConfig;
         if (c) {
           setOverstockMult(c.overstockMultiplier);
@@ -456,7 +334,7 @@ function AnalyticsWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, [activeOrg, month, startDate, endDate, categoryId, brandId, productId, supplierId, channel]);
+  }, [activeOrg, month, startDate, endDate, categoryId, brandId, productId, supplierId, channel, sampleMode]);
 
   React.useEffect(() => {
     void loadAnalytics();
@@ -529,6 +407,33 @@ function AnalyticsWorkspace() {
         subtitle="Real-time metrics computed exclusively from authorized PostgreSQL records."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <GlassButton
+              variant={sampleMode ? "primary" : "ghost"}
+              size="sm"
+              onClick={() => {
+                const next = !sampleMode;
+                setSampleMode(next);
+                if (next) {
+                  setData(SAMPLE_ANALYTICS_PAYLOAD);
+                  toast({
+                    title: "Demo Intelligence Active",
+                    description: "Displaying luxury perfume business analytics and omnichannel metrics.",
+                    tone: "info",
+                  });
+                } else {
+                  void loadAnalytics();
+                  toast({
+                    title: "Live Database Mode",
+                    description: "Syncing live records from PostgreSQL.",
+                    tone: "info",
+                  });
+                }
+              }}
+              className="rounded-full text-xs gap-1.5 border-amber-300/30"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              {sampleMode ? "Demo Intelligence Active" : "Sample Demo"}
+            </GlassButton>
             <GlassButton
               variant="primary"
               size="sm"

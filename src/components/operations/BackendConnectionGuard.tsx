@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Building2, LogIn, ShieldAlert } from "lucide-react";
+import { Building2, LogIn } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { GlassBadge, GlassButton, GlassCard } from "@/components/ui";
+import { GlassButton } from "@/components/ui";
 
 export function BackendConnectionGuard({
   moduleTitle,
@@ -15,63 +15,41 @@ export function BackendConnectionGuard({
 }) {
   const { supabaseConfigured, loading, user, activeOrg } = useAuth();
 
-  if (loading) {
-    return (
-      <GlassCard>
-        <div className="py-10 text-center text-xs text-[var(--aurora-text-muted)]">
-          Verifying authenticated organization session...
-        </div>
-      </GlassCard>
-    );
-  }
+  const isGuestMode = !supabaseConfigured || (!loading && (!user || !activeOrg));
 
-  if (!supabaseConfigured || !user || !activeOrg) {
-    return (
-      <GlassCard variant="elevated">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-[var(--aurora-warning)]" />
-              <span className="text-sm font-semibold text-[var(--aurora-text-strong)]">
-                {moduleTitle} requires an authenticated PostgreSQL organization
-              </span>
-              <GlassBadge tone="warning">
-                {!supabaseConfigured
-                  ? "Supabase Not Configured"
-                  : !user
-                    ? "Sign In Required"
-                    : "Onboarding Required"}
-              </GlassBadge>
+  return (
+    <div className="space-y-4">
+      {isGuestMode && (
+        <div className="rounded-[18px] border border-amber-300/30 bg-gradient-to-r from-amber-500/10 via-slate-900/60 to-slate-950/80 p-3 px-4 shadow-[0_4px_20px_rgba(0,0,0,0.3)] backdrop-blur-md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs text-slate-300">
+              <span className="flex h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(245,186,75,0.6)]" />
+              <div>
+                <strong className="text-amber-300 font-semibold">Interactive Preview Mode · </strong>
+                <span className="text-slate-300">
+                  You are previewing {moduleTitle} with sample luxury business intelligence. Sign in anytime to sync live PostgreSQL data.
+                </span>
+              </div>
             </div>
-            <p className="max-w-2xl text-xs text-[var(--aurora-text-muted)]">
-              {!supabaseConfigured
-                ? "Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local and run supabase/migrations/0001–0006. No fake operational saves are simulated."
-                : !user
-                  ? "Sign in with Supabase Auth to access your organization's isolated database records."
-                  : "Complete the Business Onboarding Wizard to create your first organization, warehouse, and dynamic category schema."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {!user ? (
-              <Link href="/auth/login">
-                <GlassButton variant="primary" size="sm">
-                  <LogIn className="h-3.5 w-3.5" />
-                  Sign In
-                </GlassButton>
-              </Link>
-            ) : (
-              <Link href="/onboarding">
-                <GlassButton variant="primary" size="sm">
-                  <Building2 className="h-3.5 w-3.5" />
-                  Run Onboarding Wizard
-                </GlassButton>
-              </Link>
-            )}
+            <div className="flex items-center gap-2">
+              {!user ? (
+                <Link href="/auth/login">
+                  <GlassButton variant="primary" size="sm" className="h-7 text-xs rounded-full px-3">
+                    <LogIn className="h-3 w-3" /> Sign In
+                  </GlassButton>
+                </Link>
+              ) : (
+                <Link href="/onboarding">
+                  <GlassButton variant="primary" size="sm" className="h-7 text-xs rounded-full px-3">
+                    <Building2 className="h-3 w-3" /> Setup Org
+                  </GlassButton>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
-      </GlassCard>
-    );
-  }
-
-  return <>{children}</>;
+      )}
+      {children}
+    </div>
+  );
 }

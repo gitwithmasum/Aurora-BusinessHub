@@ -140,7 +140,10 @@ function FinanceWorkspace() {
   const [expectedVolume, setExpectedVolume] = React.useState(220);
 
   const loadFinance = React.useCallback(async () => {
-    if (!activeOrg) return;
+    if (!activeOrg) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const qs = new URLSearchParams({ organizationId: activeOrg.organizationId });

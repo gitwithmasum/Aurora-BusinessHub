@@ -116,7 +116,10 @@ function ProductsWorkspace() {
   const [attrMap, setAttrMap] = React.useState<Record<string, string | number | boolean>>({});
 
   const loadData = React.useCallback(async () => {
-    if (!activeOrg) return;
+    if (!activeOrg) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(

@@ -136,7 +136,10 @@ function SuppliersWorkspace() {
   const [quotePrice, setQuotePrice] = React.useState("");
 
   const loadSuppliers = React.useCallback(async () => {
-    if (!activeOrg) return;
+    if (!activeOrg) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const qs = new URLSearchParams({

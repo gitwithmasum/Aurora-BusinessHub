@@ -53,7 +53,10 @@ function CategoriesBrandsWorkspace() {
   const [catDesc, setCatDesc] = React.useState("");
 
   const loadBrands = React.useCallback(async () => {
-    if (!activeOrg) return;
+    if (!activeOrg) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(

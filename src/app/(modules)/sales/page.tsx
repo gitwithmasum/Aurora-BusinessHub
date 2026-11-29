@@ -115,7 +115,10 @@ function SalesWorkspace() {
   const [lines, setLines] = React.useState<DraftLine[]>([]);
 
   const loadSales = React.useCallback(async () => {
-    if (!activeOrg) return;
+    if (!activeOrg) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const qs = new URLSearchParams({ organizationId: activeOrg.organizationId });
