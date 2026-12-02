@@ -1,10 +1,11 @@
-const CACHE_VERSION = "aurora-pwa-v1";
+const CACHE_VERSION = "aurora-pwa-v2";
 const STATIC_ASSETS = [
   "/offline",
+  "/favicon.ico",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
-  "/icon.svg",
+  "/icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -71,7 +72,7 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
-    url.pathname === "/icon.svg"
+    url.pathname === "/favicon.ico"
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {

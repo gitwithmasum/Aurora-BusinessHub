@@ -4,10 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, CheckCircle2, Mail } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Mail } from "lucide-react";
 import { z } from "zod";
 import { forgotPasswordSchema } from "@/lib/validators/part2";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { AuroraBrandTitle, AuroraLogoMark } from "@/components/brand/AuroraLogo";
 import {
   FormField,
   GlassButton,
@@ -42,9 +43,12 @@ export default function ForgotPasswordPage() {
     }
 
     const origin = window.location.origin;
-    const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: `${origin}/auth/callback?next=/auth/reset-password`,
-    });
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      values.email.trim(),
+      {
+        redirectTo: `${origin}/auth/callback?next=/auth/reset-password`,
+      }
+    );
 
     if (error) {
       setServerError(error.message);
@@ -57,11 +61,17 @@ export default function ForgotPasswordPage() {
     <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center py-6">
       <GlassCard variant="elevated" className="w-full">
         <GlassCardHeader>
-          <div>
-            <GlassCardTitle className="text-xl">Forgot Password</GlassCardTitle>
-            <GlassCardDescription>
-              Receive a secure password reset link via Supabase Auth.
-            </GlassCardDescription>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <AuroraLogoMark className="h-10 w-10 rounded-[11px]" />
+              <AuroraBrandTitle compact />
+            </div>
+            <div>
+              <GlassCardTitle className="text-xl">Forgot Password</GlassCardTitle>
+              <GlassCardDescription>
+                Receive a secure password reset link via Supabase Auth.
+              </GlassCardDescription>
+            </div>
           </div>
         </GlassCardHeader>
         <GlassCardContent>
@@ -88,8 +98,10 @@ export default function ForgotPasswordPage() {
               <FormField label="Email Address" error={errors.email?.message} required>
                 <GlassInput
                   type="email"
+                  autoComplete="email"
                   placeholder="you@company.com"
                   leftIcon={<Mail className="h-4 w-4" />}
+                  hasError={Boolean(errors.email)}
                   {...register("email")}
                 />
               </FormField>
@@ -101,6 +113,15 @@ export default function ForgotPasswordPage() {
               >
                 Send Reset Link
               </GlassButton>
+              <div className="text-center">
+                <Link
+                  href="/auth/login"
+                  className="inline-flex items-center gap-1.5 text-xs text-[var(--aurora-text-muted)] transition-colors hover:text-[var(--aurora-text-strong)]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to Sign In
+                </Link>
+              </div>
             </form>
           )}
         </GlassCardContent>

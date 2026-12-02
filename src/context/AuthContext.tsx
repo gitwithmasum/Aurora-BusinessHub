@@ -175,8 +175,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut();
     }
     setUser(null);
+    setProfile(null);
     setMemberships([]);
     setActiveOrgIdState(null);
+    try {
+      localStorage.removeItem(ACTIVE_ORG_KEY);
+    } catch {
+      // Ignore storage error
+    }
     router.push("/auth/login");
     router.refresh();
   };

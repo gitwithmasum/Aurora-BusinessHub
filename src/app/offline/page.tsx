@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { RefreshCw, WifiOff } from "lucide-react";
-import { AuroraBrandTitle } from "@/components/brand/AuroraLogo";
+import { AuroraBrandTitle, AuroraLogoMark } from "@/components/brand/AuroraLogo";
 import {
   GlassButton,
   GlassCard,
@@ -19,7 +19,8 @@ export default function OfflinePage() {
       <GlassCard variant="elevated" className="w-full text-center">
         <GlassCardHeader className="items-center">
           <div className="mx-auto mb-2 flex items-center justify-center gap-3">
-            <AuroraBrandTitle className="h-10" />
+            <AuroraLogoMark className="h-11 w-11 rounded-[12px]" />
+            <AuroraBrandTitle compact />
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--aurora-glass-border)] bg-[color-mix(in_srgb,var(--aurora-warning)_14%,transparent)] text-[var(--aurora-warning)]">
               <WifiOff className="h-5 w-5" />
             </div>

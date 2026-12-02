@@ -15,17 +15,17 @@ export function AuroraLogoMark({
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden transition-all duration-300 select-none",
         !bare &&
-          "h-11 w-11 rounded-[14px] shadow-[0_0_15px_rgba(245,186,75,0.25)] group-hover:shadow-[0_0_24px_rgba(245,186,75,0.45)]",
+          "h-11 w-11 rounded-[12px] shadow-[0_0_16px_rgba(245,186,75,0.28)] group-hover:shadow-[0_0_24px_rgba(245,186,75,0.48)]",
         className
       )}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/brand/aurora-logo-mark.png"
-        alt="Aurora BusinessHub Logo"
+        src="/icons/icon-512.png"
+        alt="Aurora BusinessHub App Icon"
         width={512}
         height={512}
-        className="h-full w-full object-cover rounded-[inherit] transition-transform duration-300 group-hover:scale-105"
+        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
       />
     </div>
   );
@@ -44,8 +44,8 @@ export function AuroraBrandTitle({
       <img
         src="/brand/aurora-brand-text-unpremul.png"
         alt="Aurora BusinessHub"
-        width={567}
-        height={136}
+        width={896}
+        height={242}
         className={cn(
           "w-auto object-contain transition-transform duration-300 group-hover:brightness-110",
           compact ? "h-[34px]" : "h-[42px]"
