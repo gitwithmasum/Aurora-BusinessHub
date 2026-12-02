@@ -4,9 +4,9 @@ import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   Archive,
+  ArrowUpDown,
   Barcode,
   CheckCircle2,
-  ChevronDown,
   Copy,
   Download,
   Edit3,
@@ -43,6 +43,7 @@ import {
   ConfirmDialog,
   DataTable,
   Drawer,
+  FilterDropdown,
   FormField,
   GlassBadge,
   GlassButton,
@@ -1166,50 +1167,26 @@ function ProductsWorkspace() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <select
-                value={brandFilter}
-                onChange={(e) => setBrandFilter(e.target.value)}
-                aria-label="Filter by brand"
-                className="h-8 appearance-none cursor-pointer rounded-full border border-white/[0.08] bg-white/[0.03] pl-3.5 pr-8 text-[11px] font-medium text-slate-200 transition-colors hover:border-white/[0.16] focus:border-amber-300/40 focus:outline-none"
-              >
-                <option value="all" className="bg-slate-950 text-slate-200">
-                  All Brands
-                </option>
-                {brands.map((b) => (
-                  <option key={b.id} value={b.id} className="bg-slate-950 text-slate-200">
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            </div>
-
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as ProductSortKey)}
-                aria-label="Sort products"
-                className="h-8 appearance-none cursor-pointer rounded-full border border-white/[0.08] bg-white/[0.03] pl-3.5 pr-8 text-[11px] font-medium text-slate-200 transition-colors hover:border-white/[0.16] focus:border-amber-300/40 focus:outline-none"
-              >
-                <option value="default" className="bg-slate-950 text-slate-200">
-                  Featured Order
-                </option>
-                <option value="margin_desc" className="bg-slate-950 text-slate-200">
-                  Highest Margin
-                </option>
-                <option value="price_desc" className="bg-slate-950 text-slate-200">
-                  Price: High → Low
-                </option>
-                <option value="price_asc" className="bg-slate-950 text-slate-200">
-                  Price: Low → High
-                </option>
-                <option value="name_asc" className="bg-slate-950 text-slate-200">
-                  Name A → Z
-                </option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            </div>
+            <FilterDropdown
+              value={brandFilter}
+              onChange={setBrandFilter}
+              options={[
+                { value: "all", label: "All Brands" },
+                ...brands.map((b) => ({ value: b.id, label: b.name })),
+              ]}
+            />
+            <FilterDropdown
+              value={sortBy}
+              onChange={(val) => setSortBy(val as ProductSortKey)}
+              icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+              options={[
+                { value: "default", label: "Featured Order" },
+                { value: "margin_desc", label: "Highest Margin" },
+                { value: "price_desc", label: "Price: High → Low" },
+                { value: "price_asc", label: "Price: Low → High" },
+                { value: "name_asc", label: "Name A → Z" },
+              ]}
+            />
           </div>
         </div>
 
