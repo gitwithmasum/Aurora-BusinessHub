@@ -1337,7 +1337,10 @@ function InventoryWorkspace() {
                         <div className="text-xl font-semibold text-white">
                           {item.quantity_on_hand}{" "}
                           <span className="text-[11px] font-normal text-slate-400">
-                            / min {item.minStock} {item.unitLabel}s
+                            / min {item.minStock}{" "}
+                            {item.unitLabel.endsWith("s")
+                              ? item.unitLabel
+                              : `${item.unitLabel}s`}
                           </span>
                         </div>
                         <span className="text-xs font-medium text-slate-300">
@@ -1656,7 +1659,10 @@ function InventoryWorkspace() {
                   {selectedItem.quantity_on_hand}
                 </span>
                 <span className="text-xs text-slate-400">
-                  {selectedItem.unitLabel}s (min {selectedItem.minStock})
+                  {selectedItem.unitLabel.endsWith("s")
+                    ? selectedItem.unitLabel
+                    : `${selectedItem.unitLabel}s`}{" "}
+                  (min {selectedItem.minStock})
                 </span>
               </div>
 
