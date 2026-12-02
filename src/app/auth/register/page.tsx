@@ -22,6 +22,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/env";
 import { useAuth } from "@/context/AuthContext";
 import { AuroraBrandTitle, AuroraLogoMark } from "@/components/brand/AuroraLogo";
+import { GoogleOAuthButton } from "@/components/auth/GoogleOAuthButton";
 import {
   FormField,
   GlassBadge,
@@ -194,6 +195,19 @@ export default function RegisterPage() {
                   <span>{serverError}</span>
                 </div>
               )}
+
+              <GoogleOAuthButton
+                nextPath="/onboarding"
+                label="Continue with Google"
+                onError={(msg) => setServerError(msg)}
+              />
+
+              <div className="relative my-4 flex items-center justify-center">
+                <div className="h-[1px] w-full bg-white/[0.08]" />
+                <span className="absolute bg-[var(--aurora-surface)] px-3 text-[11px] font-medium text-[var(--aurora-text-muted)]">
+                  or create with email
+                </span>
+              </div>
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
                 <FormField label="Full Name" error={errors.fullName?.message} required>
