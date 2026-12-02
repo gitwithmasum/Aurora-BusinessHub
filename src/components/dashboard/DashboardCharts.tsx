@@ -265,7 +265,7 @@ export function CashFlowAndCustomerChart({
       subtitle={
         view === "cash"
           ? "Actual cash inflows vs outflows (distinct from earned revenue)"
-          : "Total CRM base vs repeat fragrance buyers"
+          : "Total CRM base vs repeat buyers"
       }
       action={
         <div className="aurora-glass-subtle flex rounded-full p-1">
@@ -442,7 +442,7 @@ export function ExpenseBreakdownChart({
       subtitle={
         isLive
           ? "Approved expenses grouped by category"
-          : "Estimated allocation across KSA import freight, ads, showroom & fulfillment"
+          : "Estimated allocation across logistics, marketing, storefront & fulfillment"
       }
       heightClass="h-[250px]"
     >
@@ -554,13 +554,13 @@ export function CategoryBrandChart({
       title={
         dimension === "category"
           ? isLive
-            ? "Sales by Fragrance / Category"
+            ? "Sales by Category"
             : "Sales by Category (Demo)"
           : isLive
             ? "Sales by Brand"
             : "Sales by Brand (Demo)"
       }
-      subtitle="Compare fragrance portfolio contribution by category or house"
+      subtitle="Compare catalog portfolio contribution by category or brand"
       heightClass="h-[250px]"
       action={
         <div className="aurora-glass-subtle flex rounded-full p-1">
@@ -593,7 +593,7 @@ export function CategoryBrandChart({
           </p>
           <p className="mt-0.5 max-w-xs text-[11px] text-[var(--aurora-text-muted)]">
             {isLive
-              ? "Assign categories or perfume houses to catalog products to visualize share distribution."
+              ? "Assign categories or brands to catalog products to visualize share distribution."
               : "No categories recorded."}
           </p>
           {isLive && (

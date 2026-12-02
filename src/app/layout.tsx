@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Aurora BusinessHub",
   description:
-    "Futuristic Glassmorphism Business Management & Luxury Perfume Import ERP Platform.",
+    "Universal Glassmorphism Business Management, Multi-Warehouse Inventory, Omnichannel Commerce & AI Analytics Platform.",
   applicationName: "Aurora BusinessHub",
   manifest: "/manifest.webmanifest",
   appleWebApp: {

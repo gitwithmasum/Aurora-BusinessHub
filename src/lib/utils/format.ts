@@ -28,6 +28,7 @@ export function formatPercent(value: number, showSign = true): string {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
+  "general-retail": "General Retail & Commerce",
   "perfume-fragrance": "Perfume & Fragrance",
   "import-export": "Import & Export",
   "fashion-clothing": "Fashion & Clothing",

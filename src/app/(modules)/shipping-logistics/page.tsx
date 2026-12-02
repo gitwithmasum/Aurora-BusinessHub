@@ -45,8 +45,8 @@ function ShippingLogisticsWorkspace() {
   const [shipments, setShipments] = React.useState<ShipmentRow[]>([]);
   const [saving, setSaving] = React.useState(false);
 
-  const [title, setTitle] = React.useState("Riyadh → Dhaka Perfume Air Shipment");
-  const [originCountry, setOriginCountry] = React.useState("Saudi Arabia");
+  const [title, setTitle] = React.useState("International Air Freight Shipment");
+  const [originCountry, setOriginCountry] = React.useState("China / UAE / Global");
   const [destinationCountry, setDestinationCountry] = React.useState("Bangladesh");
   const [shippingMethod, setShippingMethod] = React.useState<ShippingMethod>("air_freight");
   const [carrierName, setCarrierName] = React.useState("");
@@ -58,10 +58,10 @@ function ShippingLogisticsWorkspace() {
   const [freightRatePerKg, setFreightRatePerKg] = React.useState(950);
   const [insurance, setInsurance] = React.useState(1800);
   const [handlingFee, setHandlingFee] = React.useState(2500);
-  const [dgSurcharge, setDgSurcharge] = React.useState(4500);
+  const [dgSurcharge, setDgSurcharge] = React.useState(0);
   const [otherCharges, setOtherCharges] = React.useState(0);
   const [unitCount, setUnitCount] = React.useState(48);
-  const [containsAlcoholPerfume, setContainsAlcoholPerfume] = React.useState(true);
+  const [containsAlcoholPerfume, setContainsAlcoholPerfume] = React.useState(false);
   const [dgCarrierConfirmed, setDgCarrierConfirmed] = React.useState(false);
   const [notes, setNotes] = React.useState("");
 
@@ -199,11 +199,15 @@ function ShippingLogisticsWorkspace() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Shipping & Logistics Calculator (KSA → BD)"
-        subtitle="Volumetric & chargeable weight calculator with Dangerous Goods (DG) compliance check for perfume freight."
+        title="Shipping & Logistics Calculator"
+        subtitle="Volumetric & chargeable weight calculator with optional Dangerous Goods (DG) compliance check for international freight."
         badges={
-          <GlassBadge tone={dgCarrierConfirmed ? "success" : "warning"} dot>
-            {dgCarrierConfirmed ? "DG Confirmed by Operator" : "DG Review Required"}
+          <GlassBadge tone={!containsAlcoholPerfume || dgCarrierConfirmed ? "success" : "warning"} dot>
+            {!containsAlcoholPerfume
+              ? "Standard General Cargo"
+              : dgCarrierConfirmed
+                ? "DG Confirmed by Operator"
+                : "DG Review Required"}
           </GlassBadge>
         }
       />
@@ -284,8 +288,8 @@ function ShippingLogisticsWorkspace() {
               <GlassSwitch
                 checked={containsAlcoholPerfume}
                 onCheckedChange={setContainsAlcoholPerfume}
-                label="Alcohol-Based Perfume Shipment (Class 3 Dangerous Goods Review)"
-                description="Triggers mandatory carrier & packaging confirmation before dispatch."
+                label="Hazardous / Restricted Cargo (Batteries, Flammable Liquids, DG Class 3/9)"
+                description="Enable for lithium batteries, alcohol-based fragrances, or aerosols to trigger carrier DG review."
               />
               <GlassSwitch
                 checked={dgCarrierConfirmed}

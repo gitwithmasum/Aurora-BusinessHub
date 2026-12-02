@@ -116,11 +116,11 @@ function SuppliersWorkspace() {
   const [website, setWebsite] = React.useState("");
   const [regRef, setRegRef] = React.useState("");
   const [brandsText, setBrandsText] = React.useState("");
-  const [categoriesText, setCategoriesText] = React.useState("Perfume & Fragrance");
+  const [categoriesText, setCategoriesText] = React.useState("General Retail");
   const [moq, setMoq] = React.useState(12);
   const [wholesaleHint, setWholesaleHint] = React.useState("");
   const [retailHint, setRetailHint] = React.useState("");
-  const [currency, setCurrency] = React.useState("SAR");
+  const [currency, setCurrency] = React.useState("USD");
   const [leadTimeDays, setLeadTimeDays] = React.useState(14);
   const [paymentTerms, setPaymentTerms] = React.useState("");
   const [exportCapable, setExportCapable] = React.useState(true);
@@ -174,7 +174,7 @@ function SuppliersWorkspace() {
     setEditingId(null);
     setSupplierCode(`SUP-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
     setName("");
-    setCountry("Saudi Arabia");
+    setCountry("");
     setCity("");
     setAddress("");
     setContactPerson("");
@@ -184,11 +184,11 @@ function SuppliersWorkspace() {
     setWebsite("");
     setRegRef("");
     setBrandsText("");
-    setCategoriesText("Perfume & Fragrance");
+    setCategoriesText("");
     setMoq(12);
     setWholesaleHint("");
     setRetailHint("");
-    setCurrency("SAR");
+    setCurrency("USD");
     setLeadTimeDays(14);
     setPaymentTerms("");
     setExportCapable(true);
@@ -614,7 +614,7 @@ function SuppliersWorkspace() {
               />
             </FormField>
             <FormField label="Brands (comma-separated)" className="sm:col-span-2">
-              <GlassInput value={brandsText} onChange={(e) => setBrandsText(e.target.value)} placeholder="Lattafa, Afnan, Rasasi" />
+              <GlassInput value={brandsText} onChange={(e) => setBrandsText(e.target.value)} placeholder="e.g. AeroPulse, Nomad Atelier, VoltCore" />
             </FormField>
             <FormField label="Categories (comma-separated)">
               <GlassInput value={categoriesText} onChange={(e) => setCategoriesText(e.target.value)} />
@@ -727,7 +727,7 @@ function SuppliersWorkspace() {
 
             <form onSubmit={handleAddQuote} className="aurora-glass-subtle space-y-2.5 rounded-2xl p-3.5">
               <div className="text-xs font-semibold text-[var(--aurora-text-strong)]">Log Price Quote</div>
-              <GlassInput placeholder="Product / Perfume name" value={quoteProduct} onChange={(e) => setQuoteProduct(e.target.value)} required />
+              <GlassInput placeholder="Product name or SKU" value={quoteProduct} onChange={(e) => setQuoteProduct(e.target.value)} required />
               <div className="flex gap-2">
                 <GlassInput type="number" min={0} step="0.01" placeholder={`Wholesale (${detailSupplier.currency})`} value={quotePrice} onChange={(e) => setQuotePrice(e.target.value)} required />
                 <GlassButton type="submit" variant="primary" size="sm">Log</GlassButton>

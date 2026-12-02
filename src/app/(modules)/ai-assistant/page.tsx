@@ -29,7 +29,7 @@ interface ProposalRow {
 
 const SAMPLE_QUESTIONS = [
   "Which products are most profitable?",
-  "Which perfumes should I reorder?",
+  "Which products should I reorder?",
   "Which suppliers perform best?",
   "Why did profit decrease this month?",
   "Which campaigns are underperforming?",

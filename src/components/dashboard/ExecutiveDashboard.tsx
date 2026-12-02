@@ -15,9 +15,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
-  CATEGORY_FILTER_OPTIONS,
   DATE_RANGE_OPTIONS,
   DEFAULT_WIDGET_LAYOUT,
+  getCategoryFilterOptions,
   getFilteredExecutiveSnapshot,
 } from "@/data/demo/executive-dashboard";
 import type {
@@ -29,7 +29,7 @@ import type {
   WidgetId,
 } from "@/types/dashboard";
 import { useAuth } from "@/context/AuthContext";
-import { useWorkspace } from "@/context/WorkspaceContext";
+import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import {
   buildLiveExecutiveSnapshot,
   resolveDateWindow,
@@ -74,6 +74,14 @@ export function ExecutiveDashboard() {
   const { toast } = useToast();
 
   const isLiveMode = Boolean(user && activeOrg);
+  const industryKey = resolveIndustryKey(
+    activeOrg?.categorySlug,
+    activeWorkspace.industryKey
+  );
+  const categoryFilterOptions = React.useMemo(
+    () => getCategoryFilterOptions(industryKey),
+    [industryKey]
+  );
   const activeCurrency = (
     isLiveMode &&
     (activeOrg?.currency === "BDT" ||
@@ -222,7 +230,13 @@ export function ExecutiveDashboard() {
         currency: activeCurrency,
       });
     }
-    return getFilteredExecutiveSnapshot(dateRange, category, customDays);
+    return getFilteredExecutiveSnapshot(
+      dateRange,
+      category,
+      customDays,
+      industryKey,
+      activeCurrency
+    );
   }, [
     isLiveMode,
     liveAnalytics,
@@ -231,6 +245,7 @@ export function ExecutiveDashboard() {
     dateRange,
     category,
     customDays,
+    industryKey,
   ]);
 
   const orderColumns = React.useMemo<ColumnDef<DemoPerfumeOrder>[]>(
@@ -367,7 +382,7 @@ export function ExecutiveDashboard() {
                 <GlassCardTitle>
                   {isLiveMode
                     ? "Top-Selling Products"
-                    : "Top-Selling Perfumes (Demo)"}
+                    : "Top-Selling Products (Demo)"}
                 </GlassCardTitle>
                 <GlassCardDescription>
                   {isLiveMode
@@ -399,7 +414,12 @@ export function ExecutiveDashboard() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--aurora-accent)]">
-                            {prod.brand} · {prod.volumeMl}ml
+                            {prod.brand}
+                            {prod.specLabel
+                              ? ` · ${prod.specLabel}`
+                              : prod.volumeMl > 0
+                                ? ` · ${prod.volumeMl}ml`
+                                : ""}
                           </div>
                           <div className="mt-0.5 text-sm font-semibold text-[var(--aurora-text-strong)]">
                             {prod.name}
@@ -682,7 +702,7 @@ export function ExecutiveDashboard() {
                 label="Category"
                 value={category}
                 icon={<LayoutGrid className="h-3.5 w-3.5" />}
-                options={CATEGORY_FILTER_OPTIONS.map((c) => ({
+                options={categoryFilterOptions.map((c) => ({
                   value: c.key,
                   label: c.label,
                 }))}

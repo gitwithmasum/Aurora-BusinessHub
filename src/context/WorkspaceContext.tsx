@@ -22,37 +22,69 @@ import {
 } from "@/lib/navigation/preferences";
 import type { NavItem } from "@/types/navigation";
 
+export type IndustryProfileKey = "universal" | "electronics" | "fashion" | "perfume";
+
 export interface WorkspaceOption {
   id: string;
   name: string;
   category: string;
+  industryKey: IndustryProfileKey;
   currency: "BDT" | "SAR" | "USD";
   badge: string;
 }
 
 export const DEMO_WORKSPACES: WorkspaceOption[] = [
   {
-    id: "ws-perfume-dhaka",
-    name: "Aurora Scents BD (Demo)",
-    category: "Perfume & Fragrance",
-    currency: "BDT",
-    badge: "Flagship Retail + KSA Import",
-  },
-  {
-    id: "ws-wholesale-ksa",
-    name: "Riyadh Sourcing Hub (Demo)",
-    category: "Import & Export",
-    currency: "SAR",
-    badge: "Procurement",
-  },
-  {
-    id: "ws-universal-retail",
-    name: "Aurora Lifestyle Studio (Demo)",
-    category: "Fashion & Clothing",
+    id: "ws-universal-commerce",
+    name: "Aurora Commerce (Demo)",
+    category: "General Retail & Enterprise",
+    industryKey: "universal",
     currency: "BDT",
     badge: "Universal Mode",
   },
+  {
+    id: "ws-electronics-tech",
+    name: "Aurora Tech & Devices (Demo)",
+    category: "Electronics & Gadgets",
+    industryKey: "electronics",
+    currency: "BDT",
+    badge: "Tech & Warranty",
+  },
+  {
+    id: "ws-fashion-apparel",
+    name: "Aurora Lifestyle & Apparel (Demo)",
+    category: "Fashion & Clothing",
+    industryKey: "fashion",
+    currency: "BDT",
+    badge: "Seasonal Retail",
+  },
+  {
+    id: "ws-perfume-dhaka",
+    name: "Aurora Scents Studio (Demo)",
+    category: "Perfume & Fragrance",
+    industryKey: "perfume",
+    currency: "BDT",
+    badge: "Fragrance Retail",
+  },
 ];
+
+export function resolveIndustryKey(
+  categorySlug?: string | null,
+  fallback: IndustryProfileKey = "universal"
+): IndustryProfileKey {
+  const s = (categorySlug ?? "").toLowerCase();
+  if (!s) return fallback;
+  if (s.includes("perfume") || s.includes("fragrance") || s.includes("attar")) {
+    return "perfume";
+  }
+  if (s.includes("electronic") || s.includes("tech") || s.includes("gadget")) {
+    return "electronics";
+  }
+  if (s.includes("fashion") || s.includes("cloth") || s.includes("apparel")) {
+    return "fashion";
+  }
+  return "universal";
+}
 
 interface WorkspaceContextValue {
   workspaces: WorkspaceOption[];

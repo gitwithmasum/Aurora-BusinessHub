@@ -27,7 +27,7 @@ export function BackendConnectionGuard({
               <div>
                 <strong className="text-amber-300 font-semibold">Interactive Preview Mode · </strong>
                 <span className="text-slate-300">
-                  You are previewing {moduleTitle} with sample luxury business intelligence. Sign in anytime to sync live PostgreSQL data.
+                  You are previewing {moduleTitle} with interactive multi-industry sample data. Switch industry workspaces anytime or sign in to sync live PostgreSQL data.
                 </span>
               </div>
             </div>

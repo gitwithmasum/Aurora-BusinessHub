@@ -21,18 +21,18 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils/cn";
 import { formatCurrency } from "@/lib/utils/format";
 import { validateStorageUpload } from "@/lib/storage/buckets";
 import { exportRowsToCsv, exportRowsToExcel } from "@/lib/operations/exports";
-import {
-  ATTRIBUTE_QUICK_PRESETS,
-  SAMPLE_CATEGORIES_BRANDS,
-  type AttributeRow,
-  type BrandProductPreview,
-  type BrandRow,
-  type CategoryRow,
+import type {
+  AttributeRow,
+  BrandProductPreview,
+  BrandRow,
+  CategoryRow,
 } from "@/data/demo/categories-brands-sample";
+import { getCategoriesBrandsSampleForIndustry } from "@/data/demo/industry-profiles";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
 import {
   ConfirmDialog,
@@ -59,22 +59,33 @@ function buildMonogram(name: string): string {
 
 function CategoriesBrandsWorkspace() {
   const { activeOrg } = useAuth();
+  const { activeWorkspace } = useWorkspace();
   const { toast } = useToast();
+
+  const industryKey = React.useMemo(
+    () => resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey),
+    [activeOrg?.categorySlug, activeWorkspace.industryKey]
+  );
+
+  const industrySample = React.useMemo(
+    () => getCategoriesBrandsSampleForIndustry(industryKey),
+    [industryKey]
+  );
 
   const [sampleMode, setSampleMode] = React.useState(!activeOrg);
   const [loading, setLoading] = React.useState(false);
 
   const [brands, setBrands] = React.useState<BrandRow[]>(
-    () => SAMPLE_CATEGORIES_BRANDS.brands
+    () => industrySample.brands
   );
   const [categories, setCategories] = React.useState<CategoryRow[]>(
-    () => SAMPLE_CATEGORIES_BRANDS.categories
+    () => industrySample.categories
   );
   const [attributes, setAttributes] = React.useState<AttributeRow[]>(
-    () => SAMPLE_CATEGORIES_BRANDS.attributes
+    () => industrySample.attributes
   );
-  const [brandProducts] = React.useState<BrandProductPreview[]>(
-    () => SAMPLE_CATEGORIES_BRANDS.brandProducts
+  const [brandProducts, setBrandProducts] = React.useState<BrandProductPreview[]>(
+    () => industrySample.brandProducts
   );
 
   // Minimalist iOS Workspace Navigation & Filters
@@ -84,7 +95,7 @@ function CategoriesBrandsWorkspace() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedBrandId, setSelectedBrandId] = React.useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = React.useState<string>(
-    SAMPLE_CATEGORIES_BRANDS.categories[0]?.id ?? ""
+    industrySample.categories[0]?.id ?? ""
   );
 
   // Modals & CRUD State
@@ -116,11 +127,14 @@ function CategoriesBrandsWorkspace() {
   const [attrRequired, setAttrRequired] = React.useState(false);
 
   const applySampleData = React.useCallback(() => {
-    setBrands(SAMPLE_CATEGORIES_BRANDS.brands);
-    setCategories(SAMPLE_CATEGORIES_BRANDS.categories);
-    setAttributes(SAMPLE_CATEGORIES_BRANDS.attributes);
-    setSelectedCategoryId((prev) => prev || SAMPLE_CATEGORIES_BRANDS.categories[0]?.id || "");
-  }, []);
+    setBrands(industrySample.brands);
+    setCategories(industrySample.categories);
+    setAttributes(industrySample.attributes);
+    setBrandProducts(industrySample.brandProducts);
+    setOriginFilter("all");
+    setSelectedBrandId(null);
+    setSelectedCategoryId(industrySample.categories[0]?.id || "");
+  }, [industrySample]);
 
   const loadAll = React.useCallback(async () => {
     if (!activeOrg) {
@@ -242,7 +256,7 @@ function CategoriesBrandsWorkspace() {
           const created: BrandRow = {
             id: `br-${Date.now()}`,
             name: brandName.trim(),
-            country_of_origin: brandCountry.trim() || "UAE",
+            country_of_origin: brandCountry.trim() || "Global",
             description: brandDesc.trim(),
             logo_path: brandLogo,
             skuCount: 0,
@@ -608,8 +622,8 @@ function CategoriesBrandsWorkspace() {
     <div className="space-y-6">
       {/* Minimalist Page Header */}
       <PageHeader
-        title="Brand Houses & Category Schema"
-        subtitle="Curate luxury perfume houses, origin portfolios, custom product categories, and typed dynamic attributes."
+        title="Brands & Category Schema"
+        subtitle="Manage your brands, origin portfolios, custom product categories, and dynamic attributes for any industry."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {activeOrg && (
@@ -1372,7 +1386,7 @@ function CategoriesBrandsWorkspace() {
             <GlassInput
               value={brandName}
               onChange={(e) => setBrandName(e.target.value)}
-              placeholder="e.g. Lattafa Perfumes"
+              placeholder="e.g. AeroPulse Tech, Nordic Loom"
               required
             />
           </FormField>
@@ -1380,7 +1394,7 @@ function CategoriesBrandsWorkspace() {
             <GlassInput
               value={brandCountry}
               onChange={(e) => setBrandCountry(e.target.value)}
-              placeholder="e.g. UAE, Saudi Arabia, France, Oman"
+              placeholder="e.g. Bangladesh, Japan, Germany, UAE"
             />
           </FormField>
           <FormField label="Brand Logo">
@@ -1397,11 +1411,11 @@ function CategoriesBrandsWorkspace() {
               />
             </label>
           </FormField>
-          <FormField label="Brand Heritage / Description">
+          <FormField label="Brand Overview / Description">
             <GlassTextarea
               value={brandDesc}
               onChange={(e) => setBrandDesc(e.target.value)}
-              placeholder="Brief overview of the house's signature accords and sourcing..."
+              placeholder="Brief overview of the brand's product lines and sourcing..."
             />
           </FormField>
           <div className="flex justify-end gap-2">
@@ -1437,7 +1451,7 @@ function CategoriesBrandsWorkspace() {
             <GlassInput
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
-              placeholder="e.g. Room Mists & Diffusers"
+              placeholder="e.g. Smart Accessories, Apparel, Skincare"
               required
             />
           </FormField>
@@ -1483,13 +1497,13 @@ function CategoriesBrandsWorkspace() {
         maxWidth="md"
       >
         <form onSubmit={handleCreateAttribute} className="space-y-4">
-          {/* 1-Click Quick Fragrance Presets */}
+          {/* 1-Click Industry-Adaptive Attribute Presets */}
           <div className="space-y-1.5">
             <div className="text-[11px] font-medium text-slate-400">
-              1-Click Fragrance Presets
+              1-Click Attribute Presets ({activeWorkspace.category})
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {ATTRIBUTE_QUICK_PRESETS.map((preset) => (
+              {industrySample.presets.map((preset) => (
                 <button
                   key={preset.key}
                   type="button"
@@ -1525,7 +1539,7 @@ function CategoriesBrandsWorkspace() {
                     );
                   }
                 }}
-                placeholder="e.g. Bottle Volume"
+                placeholder="e.g. Warranty Period, Size, Color"
                 required
               />
             </FormField>
@@ -1533,7 +1547,7 @@ function CategoriesBrandsWorkspace() {
               <GlassInput
                 value={attrKey}
                 onChange={(e) => setAttrKey(e.target.value)}
-                placeholder="e.g. volume_ml"
+                placeholder="e.g. warranty_months"
                 required
               />
             </FormField>

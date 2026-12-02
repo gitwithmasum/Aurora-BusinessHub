@@ -90,6 +90,7 @@ export interface DemoTopProduct {
   brand: string;
   category: Exclude<CategoryFilterKey, "all">;
   volumeMl: number;
+  specLabel?: string;
   unitsSold: number;
   revenueBdt: number;
   grossMarginPct: number;

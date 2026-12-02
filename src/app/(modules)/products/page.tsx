@@ -25,19 +25,20 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils/cn";
 import { formatCurrency } from "@/lib/utils/format";
 import { validateStorageUpload } from "@/lib/storage/buckets";
 import { exportRowsToCsv, exportRowsToExcel } from "@/lib/operations/exports";
-import {
-  SAMPLE_PRODUCTS_DATA,
-  type AttributeDef,
-  type AttrValueRow,
-  type BrandRow,
-  type CategoryRow,
-  type ProductRow,
-  type SupplierRow,
+import type {
+  AttributeDef,
+  AttrValueRow,
+  BrandRow,
+  CategoryRow,
+  ProductRow,
+  SupplierRow,
 } from "@/data/demo/products-sample";
+import { getProductsSampleForIndustry } from "@/data/demo/industry-profiles";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
 import {
   ConfirmDialog,
@@ -124,28 +125,39 @@ function MinimalistBarcodeSvg({ code }: { code: string }) {
 
 function ProductsWorkspace() {
   const { activeOrg } = useAuth();
+  const { activeWorkspace } = useWorkspace();
   const { toast } = useToast();
+
+  const industryKey = React.useMemo(
+    () => resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey),
+    [activeOrg?.categorySlug, activeWorkspace.industryKey]
+  );
+
+  const industrySample = React.useMemo(
+    () => getProductsSampleForIndustry(industryKey),
+    [industryKey]
+  );
 
   const [sampleMode, setSampleMode] = React.useState(!activeOrg);
   const [loading, setLoading] = React.useState(false);
 
   const [products, setProducts] = React.useState<ProductRow[]>(
-    () => SAMPLE_PRODUCTS_DATA.products
+    () => industrySample.products
   );
   const [categories, setCategories] = React.useState<CategoryRow[]>(
-    () => SAMPLE_PRODUCTS_DATA.categories
+    () => industrySample.categories
   );
   const [attributes, setAttributes] = React.useState<AttributeDef[]>(
-    () => SAMPLE_PRODUCTS_DATA.attributes
+    () => industrySample.attributes
   );
   const [brands, setBrands] = React.useState<BrandRow[]>(
-    () => SAMPLE_PRODUCTS_DATA.brands
+    () => industrySample.brands
   );
   const [suppliers, setSuppliers] = React.useState<SupplierRow[]>(
-    () => SAMPLE_PRODUCTS_DATA.suppliers
+    () => industrySample.suppliers
   );
   const [attrValues, setAttrValues] = React.useState<AttrValueRow[]>(
-    () => SAMPLE_PRODUCTS_DATA.attributeValues
+    () => industrySample.attributeValues
   );
 
   // Minimalist iOS Filters, View Mode & Drawer
@@ -167,14 +179,14 @@ function ProductsWorkspace() {
   const [barcode, setBarcode] = React.useState("");
   const [name, setName] = React.useState("");
   const [categoryId, setCategoryId] = React.useState(
-    SAMPLE_PRODUCTS_DATA.categories[0]?.id ?? ""
+    industrySample.categories[0]?.id ?? ""
   );
   const [brandId, setBrandId] = React.useState("");
   const [supplierId, setSupplierId] = React.useState("");
   const [supplierInvoiceRef, setSupplierInvoiceRef] = React.useState("");
   const [imagePath, setImagePath] = React.useState<string | null>(null);
   const [description, setDescription] = React.useState("");
-  const [unit, setUnit] = React.useState("bottle");
+  const [unit, setUnit] = React.useState("unit");
   const [purchaseCost, setPurchaseCost] = React.useState(0);
   const [sellingPrice, setSellingPrice] = React.useState(0);
   const [minStock, setMinStock] = React.useState(10);
@@ -183,14 +195,17 @@ function ProductsWorkspace() {
   const [attrMap, setAttrMap] = React.useState<Record<string, string | number | boolean>>({});
 
   const applySampleData = React.useCallback(() => {
-    setProducts(SAMPLE_PRODUCTS_DATA.products);
-    setCategories(SAMPLE_PRODUCTS_DATA.categories);
-    setAttributes(SAMPLE_PRODUCTS_DATA.attributes);
-    setBrands(SAMPLE_PRODUCTS_DATA.brands);
-    setSuppliers(SAMPLE_PRODUCTS_DATA.suppliers);
-    setAttrValues(SAMPLE_PRODUCTS_DATA.attributeValues);
-    setCategoryId((prev) => prev || SAMPLE_PRODUCTS_DATA.categories[0]?.id || "");
-  }, []);
+    setProducts(industrySample.products);
+    setCategories(industrySample.categories);
+    setAttributes(industrySample.attributes);
+    setBrands(industrySample.brands);
+    setSuppliers(industrySample.suppliers);
+    setAttrValues(industrySample.attributeValues);
+    setCatFilter("all");
+    setBrandFilter("all");
+    setSelectedProductId(null);
+    setCategoryId(industrySample.categories[0]?.id || "");
+  }, [industrySample]);
 
   const loadData = React.useCallback(async () => {
     if (!activeOrg) {
@@ -835,7 +850,7 @@ function ProductsWorkspace() {
       {/* Minimalist Header */}
       <PageHeader
         title="Product Catalog & Pricing Studio"
-        subtitle="Minimalist luxury product showcase, real-time unit economics, dynamic specs, and showroom tags."
+        subtitle="Universal product showcase, real-time unit economics, dynamic category specs, and printable tags."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {activeOrg && (
@@ -995,7 +1010,7 @@ function ProductsWorkspace() {
             {formatCurrency(avgRetailPrice)}
           </div>
           <p className="mt-1 text-[11px] text-slate-400">
-            Across {brands.length} curated perfume houses
+            Across {brands.length} active brands
           </p>
         </div>
 
@@ -1088,7 +1103,7 @@ function ProductsWorkspace() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search SKU, fragrance, brand..."
+                placeholder="Search SKU, product, brand..."
                 className="h-9 w-full rounded-full border border-white/[0.08] bg-black/30 pl-9 pr-8 text-xs text-white placeholder:text-slate-500 transition-colors focus:border-amber-300/40 focus:outline-none"
               />
               {searchQuery && (
@@ -1199,7 +1214,7 @@ function ProductsWorkspace() {
                 No products match your filters
               </p>
               <p className="mt-1 text-xs text-slate-400">
-                Try clearing filters or add a new fragrance to your catalog.
+                Try clearing filters or add a new product to your catalog.
               </p>
               <GlassButton
                 variant="ghost"
@@ -1530,7 +1545,7 @@ function ProductsWorkspace() {
             {selectedProduct.description && (
               <div className="space-y-1 px-1">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                  Fragrance Notes &amp; Description
+                  Product Description
                 </div>
                 <p className="text-xs leading-relaxed text-slate-300">
                   {selectedProduct.description}
@@ -1597,7 +1612,7 @@ function ProductsWorkspace() {
               <GlassInput
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Lattafa Khamrah Qahwa EDP 100ml"
+                placeholder="e.g. AeroPulse Wireless Headphones"
                 required
               />
             </FormField>
@@ -1605,7 +1620,7 @@ function ProductsWorkspace() {
               <GlassInput
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
-                placeholder="AUR-KHM-Q100"
+                placeholder="e.g. SKU-2026-01"
                 required
               />
             </FormField>
@@ -1675,7 +1690,7 @@ function ProductsWorkspace() {
               <GlassInput
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                placeholder="bottle"
+                placeholder="unit / pcs / box"
               />
             </FormField>
             <FormField label="Supplier Invoice Ref">

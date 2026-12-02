@@ -81,18 +81,18 @@ const MODULE_LIVE_BLOOM: Record<string, ModuleLiveBloom> = {
   },
   inventory: {
     tag: "02 // STOCK",
-    metric: "48 Fragrances · 94% In-Stock",
-    metricBn: "৪৮ সুগন্ধি · ৯৪% মজুদ",
+    metric: "Multi-Vault · 94% In-Stock",
+    metricBn: "মাল্টি-ভল্ট · ৯৪% মজুদ",
   },
   products: {
     tag: "02 // CATALOG",
-    metric: "Luxury EDP, Oud & Attar",
-    metricBn: "লাক্সারি EDP, উদ ও আতর",
+    metric: "Universal Dynamic SKU Studio",
+    metricBn: "ইউনিভার্সাল পণ্য ক্যাটালগ",
   },
   "categories-brands": {
     tag: "02 // BRANDS",
-    metric: "12 Niche Houses Active",
-    metricBn: "১২টি নিশ পারফিউম ব্র্যান্ড",
+    metric: "Dynamic Schemas & Brands",
+    metricBn: "ক্যাটাগরি স্কিমা ও ব্র্যান্ড",
   },
   sales: {
     tag: "03 // COMMERCE",
@@ -111,8 +111,8 @@ const MODULE_LIVE_BLOOM: Record<string, ModuleLiveBloom> = {
   },
   suppliers: {
     tag: "04 // SUPPLY",
-    metric: "Riyadh & Jeddah Tier-1",
-    metricBn: "রিয়াদ ও জেদ্দা পার্টনার",
+    metric: "Verified Global Vendors",
+    metricBn: "ভেরিফায়েড সাপ্লায়ার নেটওয়ার্ক",
   },
   purchases: {
     tag: "04 // PO",
@@ -120,14 +120,14 @@ const MODULE_LIVE_BLOOM: Record<string, ModuleLiveBloom> = {
     metricBn: "PO #১০৮ অনুমোদিত",
   },
   "import-management": {
-    tag: "04 // KSA→BD",
-    metric: "SAR ⇄ BDT Duty Engine",
-    metricBn: "রিয়াল ⇄ টাকা ডিউটি ক্যালকুলেশন",
+    tag: "04 // IMPORT",
+    metric: "FX ⇄ Landed Duty Engine",
+    metricBn: "ইমপোর্ট ডিউটি ক্যালকুলেশন",
   },
   "shipping-logistics": {
     tag: "04 // FREIGHT",
-    metric: "Air Cargo Hub Dhaka",
-    metricBn: "এয়ার কার্গো ট্র্যাকিং সক্রিয়",
+    metric: "Air, Sea & Courier Hub",
+    metricBn: "ফ্রেইট ও শিপিং ট্র্যাকিং সক্রিয়",
   },
   finance: {
     tag: "05 // TREASURY",
@@ -151,7 +151,7 @@ const MODULE_LIVE_BLOOM: Record<string, ModuleLiveBloom> = {
   },
   "ai-assistant": {
     tag: "06 // INTELLIGENCE",
-    metric: "Grounded Fragrance LLM",
+    metric: "Grounded Business LLM",
     metricBn: "বিজনেস অ্যানালিটিক্স সহকারী",
   },
   settings: {

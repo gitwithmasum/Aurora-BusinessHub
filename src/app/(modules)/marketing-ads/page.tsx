@@ -252,7 +252,7 @@ function MarketingAdsWorkspace() {
         <form onSubmit={handleSave} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-3">
             <FormField label="Campaign Name" required className="sm:col-span-2">
-              <GlassInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Khamrah Winter Conversion" required />
+              <GlassInput value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Q4 Seasonal Conversion Campaign" required />
             </FormField>
             <FormField label="Platform">
               <GlassSelect

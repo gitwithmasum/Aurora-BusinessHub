@@ -40,7 +40,7 @@ export default function OnboardingWizardPage() {
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   const [businessName, setBusinessName] = React.useState("");
-  const [categorySlug, setCategorySlug] = React.useState("perfume-fragrance");
+  const [categorySlug, setCategorySlug] = React.useState("general-retail");
   const [country, setCountry] = React.useState("Bangladesh");
   const [currency, setCurrency] = React.useState("BDT");
   const [timezone, setTimezone] = React.useState("Asia/Dhaka");

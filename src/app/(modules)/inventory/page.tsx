@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils/cn";
 import { formatCurrency } from "@/lib/utils/format";
 import {
@@ -31,13 +32,13 @@ import {
   exportRowsToExcel,
   parseSpreadsheetFile,
 } from "@/lib/operations/exports";
-import {
-  SAMPLE_INVENTORY_DATA,
-  type InventoryRow,
-  type MovementRow,
-  type ProductSummary,
-  type WarehouseRow,
+import type {
+  InventoryRow,
+  MovementRow,
+  ProductSummary,
+  WarehouseRow,
 } from "@/data/demo/inventory-sample";
+import { getInventorySampleForIndustry } from "@/data/demo/industry-profiles";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
 import {
   DataTable,
@@ -111,7 +112,18 @@ function formatShortDate(iso: string): string {
 
 function InventoryWorkspace() {
   const { activeOrg } = useAuth();
+  const { activeWorkspace } = useWorkspace();
   const { toast } = useToast();
+
+  const industryKey = React.useMemo(
+    () => resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey),
+    [activeOrg?.categorySlug, activeWorkspace.industryKey]
+  );
+
+  const industrySample = React.useMemo(
+    () => getInventorySampleForIndustry(industryKey),
+    [industryKey]
+  );
 
   const [sampleMode, setSampleMode] = React.useState(!activeOrg);
   const [loading, setLoading] = React.useState(false);
@@ -122,16 +134,16 @@ function InventoryWorkspace() {
   }, []);
 
   const [inventory, setInventory] = React.useState<InventoryRow[]>(
-    () => SAMPLE_INVENTORY_DATA.inventory
+    () => industrySample.inventory
   );
   const [warehouses, setWarehouses] = React.useState<WarehouseRow[]>(
-    () => SAMPLE_INVENTORY_DATA.warehouses
+    () => industrySample.warehouses
   );
   const [products, setProducts] = React.useState<ProductSummary[]>(
-    () => SAMPLE_INVENTORY_DATA.products
+    () => industrySample.products
   );
   const [movements, setMovements] = React.useState<MovementRow[]>(
-    () => SAMPLE_INVENTORY_DATA.movements
+    () => industrySample.movements
   );
 
   // Minimalist iOS View & Filter State
@@ -151,10 +163,10 @@ function InventoryWorkspace() {
     "stock_in" | "stock_out" | "adjustment" | "transfer_out"
   >("stock_in");
   const [productId, setProductId] = React.useState(
-    SAMPLE_INVENTORY_DATA.products[0]?.id ?? ""
+    industrySample.products[0]?.id ?? ""
   );
   const [warehouseId, setWarehouseId] = React.useState(
-    SAMPLE_INVENTORY_DATA.warehouses[0]?.id ?? ""
+    industrySample.warehouses[0]?.id ?? ""
   );
   const [targetWarehouseId, setTargetWarehouseId] = React.useState("");
   const [quantity, setQuantity] = React.useState(10);
@@ -168,13 +180,15 @@ function InventoryWorkspace() {
   const [whAddress, setWhAddress] = React.useState("");
 
   const applySampleData = React.useCallback(() => {
-    setInventory(SAMPLE_INVENTORY_DATA.inventory);
-    setWarehouses(SAMPLE_INVENTORY_DATA.warehouses);
-    setProducts(SAMPLE_INVENTORY_DATA.products);
-    setMovements(SAMPLE_INVENTORY_DATA.movements);
-    setProductId((prev) => prev || SAMPLE_INVENTORY_DATA.products[0]?.id || "");
-    setWarehouseId((prev) => prev || SAMPLE_INVENTORY_DATA.warehouses[0]?.id || "");
-  }, []);
+    setInventory(industrySample.inventory);
+    setWarehouses(industrySample.warehouses);
+    setProducts(industrySample.products);
+    setMovements(industrySample.movements);
+    setSelectedWarehouseId("all");
+    setSelectedItemId(null);
+    setProductId(industrySample.products[0]?.id || "");
+    setWarehouseId(industrySample.warehouses[0]?.id || "");
+  }, [industrySample]);
 
   const loadData = React.useCallback(async () => {
     if (!activeOrg) {
@@ -1199,7 +1213,7 @@ function InventoryWorkspace() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search SKU, fragrance, batch..."
+                placeholder="Search SKU, product, batch..."
                 className="h-9 w-full rounded-full border border-white/[0.08] bg-black/30 pl-9 pr-8 text-xs text-white placeholder:text-slate-500 transition-colors focus:border-amber-300/40 focus:outline-none"
               />
               {searchQuery && (
@@ -1404,7 +1418,7 @@ function InventoryWorkspace() {
           <div className="mt-4 divide-y divide-white/[0.06]">
             {priorityWatchlist.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-400">
-                All fragrance batches are healthy and well within shelf-life.
+                All inventory batches are healthy and well within shelf-life.
               </div>
             ) : (
               priorityWatchlist.slice(0, 6).map((item) => (

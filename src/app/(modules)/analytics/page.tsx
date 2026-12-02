@@ -33,6 +33,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import { formatCompactNumber, formatCurrency } from "@/lib/utils/format";
 import { resolveDateWindow } from "@/lib/dashboard/live-adapter";
 import { exportExecutiveAnalyticsPdf } from "@/lib/operations/exports";
@@ -57,17 +58,28 @@ import {
   useToast,
 } from "@/components/ui";
 
-import {
-  type AnalyticsPayload,
-  SAMPLE_ANALYTICS_PAYLOAD,
-} from "@/data/demo/analytics-sample";
+import type { AnalyticsPayload } from "@/data/demo/analytics-sample";
+import { getAnalyticsSampleForIndustry } from "@/data/demo/industry-profiles";
 
 function AnalyticsWorkspace() {
   const { activeOrg } = useAuth();
+  const { activeWorkspace } = useWorkspace();
   const { toast } = useToast();
 
+  const industryKey = React.useMemo(
+    () => resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey),
+    [activeOrg?.categorySlug, activeWorkspace.industryKey]
+  );
+
+  const samplePayload = React.useMemo(
+    () => getAnalyticsSampleForIndustry(industryKey),
+    [industryKey]
+  );
+
   const [tab, setTab] = React.useState<"overview" | "monthly" | "alerts" | "perfume">("overview");
-  const [data, setData] = React.useState<AnalyticsPayload | null>(() => SAMPLE_ANALYTICS_PAYLOAD);
+  const [data, setData] = React.useState<AnalyticsPayload | null>(() =>
+    getAnalyticsSampleForIndustry(industryKey)
+  );
   const [loading, setLoading] = React.useState(false);
   const [sampleMode, setSampleMode] = React.useState(!activeOrg);
 
@@ -154,7 +166,7 @@ function AnalyticsWorkspace() {
     const totalExp = data?.analytics?.summary?.totalExpenses || 0;
     if (totalExp > 0) {
       return [
-        { name: "KSA Freight & Customs", value: Math.round(totalExp * 0.38) },
+        { name: "Logistics & Customs", value: Math.round(totalExp * 0.38) },
         { name: "Meta / Facebook Ads", value: Math.round(totalExp * 0.28) },
         { name: "Showroom Rent & Utilities", value: Math.round(totalExp * 0.18) },
         { name: "Packaging & Delivery", value: Math.round(totalExp * 0.10) },
@@ -162,7 +174,7 @@ function AnalyticsWorkspace() {
       ];
     }
     return [
-      { name: "KSA Freight & Customs", value: 45000 },
+      { name: "Logistics & Customs", value: 45000 },
       { name: "Meta / Facebook Ads", value: 32000 },
       { name: "Showroom Rent & Utilities", value: 25000 },
       { name: "Packaging & Delivery", value: 15000 },
@@ -236,7 +248,7 @@ function AnalyticsWorkspace() {
       exportExecutiveAnalyticsPdf(
         {
           businessName: "AURORA BUSINESS HUB",
-          organizationName: activeOrg?.organizationName || "Aurora Luxury Fragrance",
+          organizationName: activeOrg?.organizationName || activeWorkspace.name,
           generatedAt: new Date().toLocaleString(),
           dateRangeText:
             startDate && endDate ? `${startDate} to ${endDate}` : "All Time Recorded Range",
@@ -289,7 +301,7 @@ function AnalyticsWorkspace() {
 
   const loadAnalytics = React.useCallback(async () => {
     if (!activeOrg) {
-      setData(SAMPLE_ANALYTICS_PAYLOAD);
+      setData(samplePayload);
       setSampleMode(true);
       setLoading(false);
       return;
@@ -316,7 +328,7 @@ function AnalyticsWorkspace() {
           (!json.analytics?.trends || json.analytics.trends.length === 0);
 
         if (isDbEmpty && sampleMode) {
-          setData(SAMPLE_ANALYTICS_PAYLOAD);
+          setData(samplePayload);
         } else {
           setData(json);
         }
@@ -334,7 +346,7 @@ function AnalyticsWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, [activeOrg, month, startDate, endDate, categoryId, brandId, productId, supplierId, channel, sampleMode]);
+  }, [activeOrg, month, startDate, endDate, categoryId, brandId, productId, supplierId, channel, sampleMode, samplePayload]);
 
   React.useEffect(() => {
     void loadAnalytics();
@@ -403,8 +415,8 @@ function AnalyticsWorkspace() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Business Intelligence, Stock Alerts & Perfume Analytics"
-        subtitle="Real-time metrics computed exclusively from authorized PostgreSQL records."
+        title="Business Intelligence, Stock Alerts & Product Analytics"
+        subtitle="Real-time metrics adapted to your active business workspace and PostgreSQL ledger."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <GlassButton
@@ -414,10 +426,10 @@ function AnalyticsWorkspace() {
                 const next = !sampleMode;
                 setSampleMode(next);
                 if (next) {
-                  setData(SAMPLE_ANALYTICS_PAYLOAD);
+                  setData(samplePayload);
                   toast({
                     title: "Demo Intelligence Active",
-                    description: "Displaying luxury perfume business analytics and omnichannel metrics.",
+                    description: `Displaying ${activeWorkspace.category} analytics and omnichannel metrics.`,
                     tone: "info",
                   });
                 } else {
@@ -458,7 +470,7 @@ function AnalyticsWorkspace() {
             { key: "overview", label: "Advanced Analytics" },
             { key: "monthly", label: "Monthly Business Dashboard" },
             { key: "alerts", label: `Stock Alerts (${data?.stockAlerts.length ?? 0})` },
-            { key: "perfume", label: "Best-Selling Perfume Analysis" },
+            { key: "perfume", label: "Product & Category Analysis" },
           ].map((t) => (
             <GlassButton
               key={t.key}
@@ -917,7 +929,7 @@ function AnalyticsWorkspace() {
                       Operational Expense Distribution
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      Categorized operational burn across KSA logistics, ads, rent &amp; fulfillment.
+                      Categorized operational burn across logistics, marketing, rent &amp; fulfillment.
                     </p>
                   </div>
                 </div>
@@ -1005,7 +1017,7 @@ function AnalyticsWorkspace() {
                     Stock Velocity &amp; Liquidation Radar
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    Active inventory rotation prioritizing urgent reorders &amp; aged fragrance clearance.
+                    Active inventory rotation prioritizing urgent reorders &amp; slow-moving clearance.
                   </p>
                 </div>
               </div>
@@ -1042,7 +1054,7 @@ function AnalyticsWorkspace() {
             {velocityTab === "fast" ? (
               fastMovingItems.length === 0 ? (
                 <div className="rounded-[18px] border border-dashed border-white/10 bg-white/[0.02] p-6 text-center text-xs text-slate-400">
-                  All fragrance stock levels are healthy. No items currently require urgent velocity reordering.
+                  All product stock levels are healthy. No items currently require urgent velocity reordering.
                 </div>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1101,7 +1113,7 @@ function AnalyticsWorkspace() {
               )
             ) : slowMovingItems.length === 0 ? (
               <div className="rounded-[18px] border border-dashed border-white/10 bg-white/[0.02] p-6 text-center text-xs text-slate-400">
-                No slow-moving fragrances detected. All catalog inventory has turned over recently.
+                No slow-moving products detected. All catalog inventory has turned over recently.
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1226,7 +1238,7 @@ function AnalyticsWorkspace() {
                   {formatCurrency(forecastData.day90Projection)}
                 </div>
                 <p className="text-[10px] text-slate-400">
-                  Comfortable liquidity buffer ensuring capacity to finance KSA fragrance import batches.
+                  Comfortable liquidity buffer ensuring capacity to finance upcoming procurement and inventory batches.
                 </p>
               </div>
             </div>
@@ -1328,14 +1340,14 @@ function AnalyticsWorkspace() {
           <GlassCard>
             <GlassCardHeader>
               <div>
-                <GlassCardTitle>Best-Selling &amp; Most Profitable Perfumes</GlassCardTitle>
+                <GlassCardTitle>Best-Selling &amp; Most Profitable Products</GlassCardTitle>
                 <GlassCardDescription>Ranked strictly from recorded completed sales</GlassCardDescription>
               </div>
               <Sparkles className="h-4 w-4 text-[var(--aurora-accent)]" />
             </GlassCardHeader>
             <GlassCardContent className="space-y-2 text-xs">
               {data.perfume.bestSellingPerfumes.length === 0 ? (
-                <p className="text-[var(--aurora-text-muted)]">No completed perfume sales recorded yet.</p>
+                <p className="text-[var(--aurora-text-muted)]">No completed product sales recorded yet.</p>
               ) : (
                 data.perfume.bestSellingPerfumes.slice(0, 8).map((p) => (
                   <div key={p.productId} className="aurora-glass-subtle flex justify-between rounded-xl px-3 py-2">
@@ -1349,7 +1361,7 @@ function AnalyticsWorkspace() {
 
           <GlassCard>
             <GlassCardHeader>
-              <GlassCardTitle>Brands, Volumes, Fragrance Families &amp; Preferences</GlassCardTitle>
+              <GlassCardTitle>Brands, Variants, Categories &amp; Preferences</GlassCardTitle>
             </GlassCardHeader>
             <GlassCardContent className="space-y-3 text-xs">
               <div>
@@ -1361,7 +1373,7 @@ function AnalyticsWorkspace() {
                 </div>
               </div>
               <div>
-                <div className="mb-1 font-semibold text-[var(--aurora-text-strong)]">Best-Selling Volumes</div>
+                <div className="mb-1 font-semibold text-[var(--aurora-text-strong)]">Best-Selling Variants / Packs</div>
                 <div className="flex flex-wrap gap-1.5">
                   {data.perfume.bestSellingVolumes.map((v) => (
                     <GlassBadge key={v.name} tone="accent">{v.name}: {v.units}</GlassBadge>
@@ -1369,7 +1381,7 @@ function AnalyticsWorkspace() {
                 </div>
               </div>
               <div>
-                <div className="mb-1 font-semibold text-[var(--aurora-text-strong)]">Fragrance Families</div>
+                <div className="mb-1 font-semibold text-[var(--aurora-text-strong)]">Top Categories</div>
                 <div className="flex flex-wrap gap-1.5">
                   {data.perfume.fragranceFamilies.map((f) => (
                     <GlassBadge key={f.name} tone="success">{f.name}: {f.units}</GlassBadge>

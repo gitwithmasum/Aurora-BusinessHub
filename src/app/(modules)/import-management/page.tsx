@@ -64,9 +64,9 @@ function ImportManagementWorkspace() {
   const [saving, setSaving] = React.useState(false);
 
   // Import Calculator State
-  const [title, setTitle] = React.useState("KSA Perfume Import Estimate");
-  const [fxCurrency, setFxCurrency] = React.useState("SAR");
-  const [exchangeRate, setExchangeRate] = React.useState(32.5);
+  const [title, setTitle] = React.useState("International Import Cost Estimate");
+  const [fxCurrency, setFxCurrency] = React.useState("USD");
+  const [exchangeRate, setExchangeRate] = React.useState(120);
   const [allocationMethod, setAllocationMethod] = React.useState<"value" | "quantity" | "equal">("value");
   const [supplierFees, setSupplierFees] = React.useState(0);
   const [originHandling, setOriginHandling] = React.useState(0);
@@ -81,19 +81,19 @@ function ImportManagementWorkspace() {
   const [targetMarginPct, setTargetMarginPct] = React.useState(35);
   const [items, setItems] = React.useState<ImportItemInput[]>([
     {
-      sku: "ARB-LAT-100",
-      productName: "Khamrah EDP 100ml",
-      brandName: "Lattafa",
+      sku: "AUD-AERO-PRO",
+      productName: "AeroPulse Pro ANC Wireless",
+      brandName: "AeroPulse",
       quantity: 24,
       unitPurchasePriceForeign: 55,
     },
   ]);
 
-  // Bangladesh Customs & VAT Estimator State (no hardcoded official rates!)
-  const [taxName, setTaxName] = React.useState("Custom Perfume Clearance Rule");
+  // Customs & VAT Estimator State (no hardcoded official rates!)
+  const [taxName, setTaxName] = React.useState("Custom HS Clearance Rule");
   const [hsCode, setHsCode] = React.useState("");
-  const [productDesc, setProductDesc] = React.useState("Perfumes and toilet waters");
-  const [originCountry, setOriginCountry] = React.useState("Saudi Arabia");
+  const [productDesc, setProductDesc] = React.useState("General commercial merchandise");
+  const [originCountry, setOriginCountry] = React.useState("China / UAE / Global");
   const [assessableForeign, setAssessableForeign] = React.useState(1850);
   const [taxFxRate, setTaxFxRate] = React.useState(32.5);
   const [cdPct, setCdPct] = React.useState(0);
@@ -285,7 +285,7 @@ function ImportManagementWorkspace() {
 
   const exportImportPdf = () => {
     exportDocumentPdf({
-      title: "KSA → BD IMPORT COST ESTIMATE",
+      title: "INTERNATIONAL IMPORT COST ESTIMATE",
       subtitle: `${title} (ESTIMATE ONLY)`,
       businessName: activeOrg?.organizationName ?? "Aurora BusinessHub",
       meta: [
@@ -304,16 +304,16 @@ function ImportManagementWorkspace() {
         formatCurrency(it.recommendedSellingPriceBdt),
         formatCurrency(it.expectedGrossProfitBdt),
       ]),
-      footerNote: "ESTIMATE ONLY: Verify duties & VAT against applicable Bangladesh Customs tariff before clearance.",
-      filename: "aurora-ksa-bd-import-estimate.pdf",
+      footerNote: "ESTIMATE ONLY: Verify duties & VAT against applicable Customs tariff before clearance.",
+      filename: "aurora-import-cost-estimate.pdf",
     });
   };
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="KSA → BD Import Cost & Bangladesh Customs Estimator"
-        subtitle="Configurable perfume landed cost allocation and dated Bangladesh Customs/VAT estimation."
+        title="Import Cost & Customs Estimator"
+        subtitle="Configurable landed cost allocation across currencies and dated Customs/VAT estimation for any product category."
         badges={<GlassBadge tone="warning">Estimates Only — Verify Before Clearance</GlassBadge>}
       />
 
@@ -325,14 +325,14 @@ function ImportManagementWorkspace() {
             onClick={() => setTab("import")}
           >
             <Calculator className="h-3.5 w-3.5" />
-            Import Cost Calculator (KSA → BD)
+            Import Landed Cost Calculator
           </GlassButton>
           <GlassButton
             size="sm"
             variant={tab === "customs" ? "primary" : "ghost"}
             onClick={() => setTab("customs")}
           >
-            Bangladesh Customs &amp; VAT Estimator
+            Customs &amp; VAT Estimator
           </GlassButton>
         </div>
       </GlassCard>
@@ -424,7 +424,7 @@ function ImportManagementWorkspace() {
                           ...prev,
                           {
                             sku: "",
-                            productName: "New Perfume Item",
+                            productName: "New Line Item",
                             brandName: "",
                             quantity: 12,
                             unitPurchasePriceForeign: 45,
@@ -581,7 +581,7 @@ function ImportManagementWorkspace() {
               <div className="aurora-glass-subtle flex items-start gap-2.5 rounded-2xl p-3 text-xs text-[var(--aurora-warning)]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Different perfume concentrations, packaging types, and HS headings may receive different customs treatment. Verify with Bangladesh Customs / licensed C&amp;F agent.
+                  Different product categories, packaging types, and HS headings may receive different customs treatment. Verify with local Customs authorities or a licensed C&amp;F agent.
                 </span>
               </div>
 

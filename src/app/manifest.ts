@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Aurora BusinessHub",
     short_name: "BusinessHub",
     description:
-      "Glassmorphism Business Management, KSA to Bangladesh Import ERP & AI Analytics Platform.",
+      "Universal Glassmorphism Business Management, Multi-Warehouse Inventory, Commerce & AI Analytics Platform.",
     start_url: "/",
     scope: "/",
     display: "standalone",

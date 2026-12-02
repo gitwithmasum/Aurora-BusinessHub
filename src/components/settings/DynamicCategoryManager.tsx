@@ -43,7 +43,7 @@ export function DynamicCategoryManager() {
 
   const [categories, setCategories] = React.useState<CategoryRow[]>([]);
   const [attributes, setAttributes] = React.useState<AttributeRow[]>([]);
-  const [selectedSlug, setSelectedSlug] = React.useState<string>("perfume-fragrance");
+  const [selectedSlug, setSelectedSlug] = React.useState<string>("general-retail");
   const [attrDialogOpen, setAttrDialogOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 

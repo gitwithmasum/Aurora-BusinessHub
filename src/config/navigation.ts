@@ -24,7 +24,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         iconName: "LineChart",
         phase: "Active",
         description:
-          "Advanced Analytics, Monthly Business Dashboard, Stock Alerts & Best-Selling Perfume Intelligence.",
+          "Advanced Analytics, Monthly Business Dashboard, Stock Alerts & Product Category Intelligence.",
       },
     ],
   },
@@ -51,7 +51,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         iconName: "Sparkles",
         phase: "Active",
         description:
-          "Universal product catalog powered by the Dynamic Category & Perfume Attribute Engine.",
+          "Universal product catalog powered by the Dynamic Category & Custom Attribute Engine.",
       },
       {
         id: "categories-brands",
@@ -61,7 +61,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         iconName: "Tags",
         phase: "Active",
         description:
-          "Configure business categories, custom attributes, fragrance families, and brand registry.",
+          "Configure business categories, custom attributes, brand houses, and universal product schemas.",
       },
     ],
   },
@@ -104,7 +104,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
   },
   {
     id: "supply",
-    label: "Supply & KSA→BD",
+    label: "Supply & Logistics",
     labelBn: "সাপ্লাই ও ইমপোর্ট",
     items: [
       {
@@ -135,7 +135,7 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         iconName: "PlaneLanding",
         phase: "Active",
         description:
-          "Saudi Arabia → Bangladesh landed cost calculator & configurable Bangladesh Customs/VAT estimator.",
+          "International landed cost calculator & configurable Customs/VAT duty estimator.",
       },
       {
         id: "shipping-logistics",

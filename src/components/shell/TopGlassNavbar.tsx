@@ -17,9 +17,9 @@ import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { ALL_NAV_ITEMS } from "@/config/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
-import { useWorkspace } from "@/context/WorkspaceContext";
+import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import { THEME_LIST } from "@/lib/theme/themes";
-import { DEMO_NOTIFICATIONS } from "@/data/demo/executive-dashboard";
+import { getDemoNotifications } from "@/data/demo/executive-dashboard";
 import { cn } from "@/lib/utils/cn";
 import {
   GlassBadge,
@@ -33,7 +33,14 @@ export function TopGlassNavbar() {
   const router = useRouter();
   const { user, profile, activeOrg } = useAuth();
   const { themeId, setThemeId, language, setLanguage } = useTheme();
-  const { setMobileDrawerOpen } = useWorkspace();
+  const { setMobileDrawerOpen, activeWorkspace } = useWorkspace();
+  const demoNotifications = React.useMemo(
+    () =>
+      getDemoNotifications(
+        resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey)
+      ),
+    [activeOrg?.categorySlug, activeWorkspace.industryKey]
+  );
   const { toast } = useToast();
 
   const [now, setNow] = React.useState<string>("");
@@ -224,9 +231,9 @@ export function TopGlassNavbar() {
                   </div>
                   {[
                     { label: "New Daily Sale", href: "/sales" },
-                    { label: "Add Perfume / Product", href: "/products" },
+                    { label: "Add Product", href: "/products" },
                     { label: "Create Purchase Order", href: "/purchases" },
-                    { label: "KSA→BD Import Estimate", href: "/import-management" },
+                    { label: "Import & Duty Estimate", href: "/import-management" },
                   ].map((act) => (
                     <button
                       key={act.label}
@@ -413,7 +420,7 @@ export function TopGlassNavbar() {
                         ))
                       )
                     ) : (
-                      DEMO_NOTIFICATIONS.map((n) => (
+                      demoNotifications.map((n) => (
                         <div
                           key={n.id}
                           className="aurora-glass-subtle rounded-2xl p-2.5 text-xs"
