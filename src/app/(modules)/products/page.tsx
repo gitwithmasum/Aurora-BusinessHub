@@ -6,6 +6,7 @@ import {
   Archive,
   Barcode,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Download,
   Edit3,
@@ -21,6 +22,7 @@ import {
   Trash2,
   TrendingUp,
   Upload,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils/cn";
@@ -1029,101 +1031,85 @@ function ProductsWorkspace() {
       </div>
 
       {/* 2. Main Minimalist Catalog Surface (Filters + Gallery / Ledger) */}
-      <div className="rounded-[26px] border border-white/[0.08] bg-slate-900/50 p-5 backdrop-blur-2xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.07)] space-y-4">
-        {/* Top Control Bar: Status Pills + Search + View Switch */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-black/25 p-1">
-            {(
-              [
-                { key: "all", label: "All", count: enrichedProducts.length },
-                { key: "active", label: "Active", count: activeCount },
-                { key: "draft", label: "Draft", count: draftCount },
-                { key: "archived", label: "Archived", count: archivedCount },
-              ] as const
-            ).map((pill) => (
-              <button
-                key={pill.key}
-                type="button"
-                onClick={() => setStatusFilter(pill.key)}
-                className={cn(
-                  "cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-                  statusFilter === pill.key
-                    ? "bg-white text-slate-950 shadow-sm"
-                    : "text-slate-400 hover:text-white"
-                )}
-              >
-                {pill.label}
-                <span
+      <div className="rounded-[26px] border border-white/[0.08] bg-slate-900/50 p-5 backdrop-blur-2xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.07)] space-y-3.5">
+        {/* Row 1: Single-line Status Segmented Control + Search + Gallery/Ledger Toggle */}
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 md:pb-0">
+            <div className="inline-flex shrink-0 flex-nowrap items-center gap-0.5 rounded-full border border-white/[0.08] bg-black/30 p-1">
+              {(
+                [
+                  { key: "all", label: "All", count: enrichedProducts.length },
+                  { key: "active", label: "Active", count: activeCount },
+                  { key: "draft", label: "Draft", count: draftCount },
+                  { key: "archived", label: "Archived", count: archivedCount },
+                ] as const
+              ).map((pill) => (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setStatusFilter(pill.key)}
                   className={cn(
-                    "ml-1.5 font-mono text-[10px]",
-                    statusFilter === pill.key ? "text-slate-600" : "text-slate-500"
+                    "inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                    statusFilter === pill.key
+                      ? "bg-white text-slate-950 shadow-sm"
+                      : "text-slate-400 hover:text-white"
                   )}
                 >
-                  {pill.count}
-                </span>
+                  {pill.label}
+                  <span
+                    className={cn(
+                      "ml-1.5 font-mono text-[10px]",
+                      statusFilter === pill.key ? "text-slate-600" : "text-slate-500"
+                    )}
+                  >
+                    {pill.count}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {statusFilter === "high_margin" && (
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 transition-colors hover:bg-emerald-500/25"
+              >
+                ≥ 45% Margin
+                <X className="h-3 w-3" />
               </button>
-            ))}
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1 sm:w-56 sm:flex-none">
+          <div className="flex items-center gap-2.5">
+            <div className="relative min-w-0 flex-1 md:w-64 md:flex-none">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search SKU, fragrance, brand..."
-                className="h-9 w-full rounded-full border border-white/[0.08] bg-black/25 pl-9 pr-3.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-300/40 focus:outline-none"
+                className="h-9 w-full rounded-full border border-white/[0.08] bg-black/30 pl-9 pr-8 text-xs text-white placeholder:text-slate-500 transition-colors focus:border-amber-300/40 focus:outline-none"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
-            <select
-              value={brandFilter}
-              onChange={(e) => setBrandFilter(e.target.value)}
-              aria-label="Filter by brand"
-              className="h-9 cursor-pointer rounded-full border border-white/[0.08] bg-black/30 px-3 text-xs text-slate-200 focus:border-amber-300/40 focus:outline-none"
-            >
-              <option value="all" className="bg-slate-900">
-                All Brands
-              </option>
-              {brands.map((b) => (
-                <option key={b.id} value={b.id} className="bg-slate-900">
-                  {b.name}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as ProductSortKey)}
-              aria-label="Sort products"
-              className="h-9 cursor-pointer rounded-full border border-white/[0.08] bg-black/30 px-3 text-xs text-slate-200 focus:border-amber-300/40 focus:outline-none"
-            >
-              <option value="default" className="bg-slate-900">
-                Featured Order
-              </option>
-              <option value="margin_desc" className="bg-slate-900">
-                Highest Margin
-              </option>
-              <option value="price_desc" className="bg-slate-900">
-                Price: High → Low
-              </option>
-              <option value="price_asc" className="bg-slate-900">
-                Price: Low → High
-              </option>
-              <option value="name_asc" className="bg-slate-900">
-                Name A → Z
-              </option>
-            </select>
-
-            <div className="inline-flex items-center rounded-full border border-white/[0.08] bg-black/25 p-0.5">
+            <div className="inline-flex shrink-0 flex-nowrap items-center rounded-full border border-white/[0.08] bg-black/30 p-0.5">
               <button
                 type="button"
                 onClick={() => setViewMode("gallery")}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
                   viewMode === "gallery"
-                    ? "bg-white/[0.14] text-white"
+                    ? "bg-white/[0.15] text-white shadow-sm"
                     : "text-slate-400 hover:text-white"
                 )}
               >
@@ -1134,9 +1120,9 @@ function ProductsWorkspace() {
                 type="button"
                 onClick={() => setViewMode("table")}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-all",
                   viewMode === "table"
-                    ? "bg-white/[0.14] text-white"
+                    ? "bg-white/[0.15] text-white shadow-sm"
                     : "text-slate-400 hover:text-white"
                 )}
               >
@@ -1147,14 +1133,14 @@ function ProductsWorkspace() {
           </div>
         </div>
 
-        {/* Category Quick Pills */}
-        {categories.length > 0 && (
+        {/* Row 2: Category Quick Pills + Minimalist Custom Brand & Sort Dropdowns */}
+        <div className="flex flex-col gap-2.5 border-t border-white/[0.06] pt-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setCatFilter("all")}
               className={cn(
-                "cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-all",
+                "cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-medium transition-all",
                 catFilter === "all"
                   ? "border-amber-300/45 bg-amber-400/12 text-amber-200"
                   : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:text-white"
@@ -1168,7 +1154,7 @@ function ProductsWorkspace() {
                 type="button"
                 onClick={() => setCatFilter(cat.id)}
                 className={cn(
-                  "cursor-pointer rounded-full border px-3 py-1 text-[11px] font-medium transition-all",
+                  "cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-medium transition-all",
                   catFilter === cat.id
                     ? "border-amber-300/45 bg-amber-400/12 text-amber-200"
                     : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:text-white"
@@ -1178,7 +1164,54 @@ function ProductsWorkspace() {
               </button>
             ))}
           </div>
-        )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <select
+                value={brandFilter}
+                onChange={(e) => setBrandFilter(e.target.value)}
+                aria-label="Filter by brand"
+                className="h-8 appearance-none cursor-pointer rounded-full border border-white/[0.08] bg-white/[0.03] pl-3.5 pr-8 text-[11px] font-medium text-slate-200 transition-colors hover:border-white/[0.16] focus:border-amber-300/40 focus:outline-none"
+              >
+                <option value="all" className="bg-slate-950 text-slate-200">
+                  All Brands
+                </option>
+                {brands.map((b) => (
+                  <option key={b.id} value={b.id} className="bg-slate-950 text-slate-200">
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            </div>
+
+            <div className="relative">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as ProductSortKey)}
+                aria-label="Sort products"
+                className="h-8 appearance-none cursor-pointer rounded-full border border-white/[0.08] bg-white/[0.03] pl-3.5 pr-8 text-[11px] font-medium text-slate-200 transition-colors hover:border-white/[0.16] focus:border-amber-300/40 focus:outline-none"
+              >
+                <option value="default" className="bg-slate-950 text-slate-200">
+                  Featured Order
+                </option>
+                <option value="margin_desc" className="bg-slate-950 text-slate-200">
+                  Highest Margin
+                </option>
+                <option value="price_desc" className="bg-slate-950 text-slate-200">
+                  Price: High → Low
+                </option>
+                <option value="price_asc" className="bg-slate-950 text-slate-200">
+                  Price: Low → High
+                </option>
+                <option value="name_asc" className="bg-slate-950 text-slate-200">
+                  Name A → Z
+                </option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            </div>
+          </div>
+        </div>
 
         {/* 3. Gallery Showcase Cards or Clean Ledger */}
         {viewMode === "gallery" ? (
