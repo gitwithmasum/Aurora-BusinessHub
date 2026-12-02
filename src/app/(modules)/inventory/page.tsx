@@ -69,12 +69,14 @@ interface EnrichedInventoryRow extends InventoryRow {
   isExpiringSoon: boolean;
 }
 
-function computeDaysToExpiry(expiryDate?: string | null): number | null {
-  if (!expiryDate) return null;
+function computeDaysToExpiry(
+  expiryDate: string | null | undefined,
+  referenceMs: number | null
+): number | null {
+  if (!expiryDate || referenceMs === null) return null;
   const target = new Date(expiryDate).getTime();
   if (Number.isNaN(target)) return null;
-  const now = Date.now();
-  return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+  return Math.ceil((target - referenceMs) / (1000 * 60 * 60 * 24));
 }
 
 function formatMovementLabel(type: string): string {
@@ -102,6 +104,7 @@ function formatShortDate(iso: string): string {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "UTC",
   });
 }
 
@@ -111,6 +114,11 @@ function InventoryWorkspace() {
 
   const [sampleMode, setSampleMode] = React.useState(!activeOrg);
   const [loading, setLoading] = React.useState(false);
+  const [nowMs, setNowMs] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    setNowMs(Date.now());
+  }, []);
 
   const [inventory, setInventory] = React.useState<InventoryRow[]>(
     () => SAMPLE_INVENTORY_DATA.inventory
@@ -538,7 +546,7 @@ function InventoryWorkspace() {
         const sellingPrice = Number(prod?.selling_price || Math.round(unitCostVal * 1.85));
         const status: EnrichedInventoryRow["status"] =
           qty <= 0 ? "Out of Stock" : qty <= min ? "Low Stock" : "Healthy";
-        const daysToExpiry = computeDaysToExpiry(row.expiry_date);
+        const daysToExpiry = computeDaysToExpiry(row.expiry_date, nowMs);
         const isExpiringSoon = daysToExpiry !== null && daysToExpiry <= 120;
         return {
           ...row,
@@ -556,7 +564,7 @@ function InventoryWorkspace() {
           isExpiringSoon,
         };
       }),
-    [inventory, products, warehouses]
+    [inventory, products, warehouses, nowMs]
   );
 
   // Scoped to selected warehouse for KPI & status counts
@@ -780,21 +788,17 @@ function InventoryWorkspace() {
 
   const movColumns: ColumnDef<MovementRow>[] = [
     {
-      accessorKey: "created_at",
-      header: "Timestamp",
-      cell: ({ row }) => (
-        <span className="text-xs tabular-nums text-[var(--aurora-text-muted)]">
-          {formatShortDate(row.original.created_at)}
-        </span>
-      ),
-    },
-    {
       accessorKey: "product_id",
-      header: "Product",
+      header: "Product & Activity",
       cell: ({ row }) => (
-        <span className="font-medium text-[var(--aurora-text-strong)]">
-          {products.find((p) => p.id === row.original.product_id)?.name ?? "Product"}
-        </span>
+        <div className="min-w-0">
+          <div className="truncate font-medium text-[var(--aurora-text-strong)]">
+            {products.find((p) => p.id === row.original.product_id)?.name ?? "Product"}
+          </div>
+          <div className="mt-0.5 truncate text-[11px] text-[var(--aurora-text-muted)]">
+            {formatShortDate(row.original.created_at)} · {row.original.notes || row.original.batch_number}
+          </div>
+        </div>
       ),
     },
     {
@@ -835,14 +839,13 @@ function InventoryWorkspace() {
     },
     {
       accessorKey: "quantity_after",
-      header: "Balance",
+      header: "Bal",
       cell: ({ row }) => (
         <span className="font-mono text-xs tabular-nums text-[var(--aurora-text-strong)]">
           {row.original.quantity_after}
         </span>
       ),
     },
-    { accessorKey: "notes", header: "Notes" },
   ];
 
   return (
