@@ -113,8 +113,7 @@ export async function PATCH(request: Request) {
   const body = await request.json().catch(() => null);
   const organizationId = String(body?.organizationId || "");
   const saleId = String(body?.saleId || "");
-  const mode = body?.mode === "cancel" ? "cancel" : "return";
-  const reason = String(body?.reason || "");
+  const action = String(body?.action || "");
 
   if (!organizationId || !saleId) {
     return NextResponse.json({ error: "organizationId and saleId required." }, { status: 400 });
@@ -124,6 +123,70 @@ export async function PATCH(request: Request) {
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
+
+  if (action === "record_payment") {
+    const addAmount = Number(body?.amount || 0);
+    if (!Number.isFinite(addAmount) || addAmount <= 0) {
+      return NextResponse.json({ error: "Valid payment amount is required." }, { status: 400 });
+    }
+    const { data: sale, error: fetchErr } = await auth.supabase
+      .from("sales")
+      .select("id, grand_total, paid_amount")
+      .eq("id", saleId)
+      .eq("organization_id", organizationId)
+      .single();
+    if (fetchErr || !sale) {
+      return NextResponse.json({ error: fetchErr?.message || "Sale not found." }, { status: 404 });
+    }
+    const grandTotal = Number(sale.grand_total || 0);
+    const nextPaid = Math.min(grandTotal, Number(sale.paid_amount || 0) + addAmount);
+    const nextStatus =
+      nextPaid >= grandTotal ? "paid" : nextPaid > 0 ? "partial" : "unpaid";
+
+    const { data, error } = await auth.supabase
+      .from("sales")
+      .update({ paid_amount: nextPaid, payment_status: nextStatus })
+      .eq("id", saleId)
+      .eq("organization_id", organizationId)
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ updated: data });
+  }
+
+  if (action === "update_order_status") {
+    const allowedStatuses = [
+      "pending",
+      "confirmed",
+      "processing",
+      "shipped",
+      "completed",
+      "cancelled",
+      "returned",
+    ];
+    const orderStatus = String(body?.orderStatus || "");
+    if (!allowedStatuses.includes(orderStatus)) {
+      return NextResponse.json({ error: "Invalid order status." }, { status: 400 });
+    }
+    const { data, error } = await auth.supabase
+      .from("sales")
+      .update({ order_status: orderStatus })
+      .eq("id", saleId)
+      .eq("organization_id", organizationId)
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ updated: data });
+  }
+
+  const mode = body?.mode === "cancel" ? "cancel" : "return";
+  const reason = String(body?.reason || "");
 
   const { data, error } = await auth.supabase.rpc("cancel_or_return_sale_txn", {
     p_organization_id: organizationId,

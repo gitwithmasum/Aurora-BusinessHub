@@ -122,3 +122,35 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ invoice }, { status: 201 });
 }
+
+export async function PATCH(request: Request) {
+  const body = await request.json().catch(() => null);
+  const organizationId = String(body?.organizationId || "");
+  const invoiceId = String(body?.invoiceId || "");
+  const paymentStatus = String(body?.paymentStatus || "");
+
+  if (!organizationId || !invoiceId || !["paid", "partial", "unpaid"].includes(paymentStatus)) {
+    return NextResponse.json(
+      { error: "organizationId, invoiceId, and valid paymentStatus are required." },
+      { status: 400 }
+    );
+  }
+
+  const auth = await requireOrgPermission(organizationId, "sales.write");
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+
+  const { data, error } = await auth.supabase
+    .from("invoices")
+    .update({ payment_status: paymentStatus })
+    .eq("id", invoiceId)
+    .eq("organization_id", organizationId)
+    .select()
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  return NextResponse.json({ invoice: data });
+}
