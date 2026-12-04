@@ -754,11 +754,67 @@ function CustomersWorkspace() {
         </div>
       </div>
 
-      {/* Minimalist Single-Line Filter Toolbar */}
+      {/* Minimalist Two-Row Filter Toolbar (No Clipping on 1280px) */}
       <GlassCard padding="sm" overflow="visible" className="relative z-20 overflow-visible">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Single-Line iOS Segment Pills */}
-          <div className="max-w-full overflow-x-auto pb-0.5 lg:pb-0">
+        <div className="flex flex-col gap-2.5">
+          {/* Row 1: Search, Sort & View Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, phone, email, city..."
+                className="h-9 w-full rounded-full border border-white/10 bg-white/[0.04] pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <FilterDropdown
+                label="Sort"
+                value={sortBy}
+                icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+                options={[
+                  { value: "ltv_desc", label: "Highest LTV" },
+                  { value: "orders_desc", label: "Most Orders" },
+                  { value: "due_desc", label: "Highest Due" },
+                  { value: "name_asc", label: "Name (A–Z)" },
+                ]}
+                onChange={(val) => setSortBy(val as SortKey)}
+              />
+
+              <div className="inline-flex flex-nowrap items-center rounded-full border border-white/10 bg-white/[0.03] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("cards")}
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                    viewMode === "cards"
+                      ? "bg-white/15 text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  Cards
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("directory")}
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                    viewMode === "directory"
+                      ? "bg-white/15 text-white"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" />
+                  Directory
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 2: Unclipped Single-Line iOS Segment Pills */}
+          <div className="max-w-full overflow-x-auto">
             <div className="inline-flex flex-nowrap items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
               {(
                 [
@@ -794,59 +850,6 @@ function CustomersWorkspace() {
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative min-w-[200px] flex-1 sm:w-56 sm:flex-none">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, phone, city..."
-                className="h-9 w-full rounded-full border border-white/10 bg-white/[0.04] pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
-              />
-            </div>
-
-            <FilterDropdown
-              label="Sort"
-              value={sortBy}
-              icon={<ArrowUpDown className="h-3.5 w-3.5" />}
-              options={[
-                { value: "ltv_desc", label: "Highest LTV" },
-                { value: "orders_desc", label: "Most Orders" },
-                { value: "due_desc", label: "Highest Due" },
-                { value: "name_asc", label: "Name (A–Z)" },
-              ]}
-              onChange={(val) => setSortBy(val as SortKey)}
-            />
-
-            <div className="inline-flex flex-nowrap items-center rounded-full border border-white/10 bg-white/[0.03] p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  viewMode === "cards"
-                    ? "bg-white/15 text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                Cards
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("directory")}
-                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  viewMode === "directory"
-                    ? "bg-white/15 text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <List className="h-3.5 w-3.5" />
-                Directory
-              </button>
             </div>
           </div>
         </div>
@@ -897,15 +900,15 @@ function CustomersWorkspace() {
                         {c.full_name}
                       </h3>
                       <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-400">
-                        <span className="font-mono text-slate-500">
+                        <span className="shrink-0 whitespace-nowrap font-mono text-slate-500">
                           {c.customer_code}
                         </span>
                         {c.city && (
                           <>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-0.5 truncate">
-                              <MapPin className="h-2.5 w-2.5" />
-                              {c.city}
+                            <span className="shrink-0">·</span>
+                            <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
+                              <MapPin className="h-2.5 w-2.5 shrink-0" />
+                              <span className="truncate">{c.city}</span>
                             </span>
                           </>
                         )}
