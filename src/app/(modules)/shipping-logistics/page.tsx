@@ -294,12 +294,7 @@ function ShippingLogisticsWorkspace() {
           lengthCm,
           widthCm,
           heightCm,
-          freightRatePerKg:
-            m === "sea_freight"
-              ? Math.round(freightRatePerKg * 0.28)
-              : m === "courier"
-                ? Math.round(freightRatePerKg * 1.18)
-                : freightRatePerKg,
+          freightRatePerKg,
           insurance,
           handlingFee,
           dgSurcharge,
