@@ -102,44 +102,44 @@
 [data-theme="light-glass"] {
   color-scheme: light;
 
-  /* Core Palette — Light Glass */
-  --aurora-bg: #f1f7f7;
-  --aurora-surface: #d5e5e5;
-  --aurora-surface-2: #ddd3d3;
-  --aurora-muted: #bdd7d8;
-  --aurora-accent-light: #f7cbca;
-  --aurora-text: #394646;
-  --aurora-text-strong: #1e2828;
-  --aurora-text-muted: #5d6b6b;
+  /* Core Palette — Porcelain Daylight (Apple iOS Glass) */
+  --aurora-bg: #f3f6fa;
+  --aurora-surface: #ffffff;
+  --aurora-surface-2: #e9eff6;
+  --aurora-muted: #cbd5e1;
+  --aurora-accent-light: #bae6fd;
+  --aurora-text: #334155;
+  --aurora-text-strong: #0f172a;
+  --aurora-text-muted: #64748b;
 
   /* Interactive & Brand Accents */
-  --aurora-accent: #5d6b6b;
-  --aurora-accent-contrast: #f1f7f7;
-  --aurora-glow: rgba(247, 203, 202, 0.55);
-  --aurora-ambient-1: rgba(189, 215, 216, 0.65);
-  --aurora-ambient-2: rgba(247, 203, 202, 0.45);
+  --aurora-accent: #0284c7;
+  --aurora-accent-contrast: #ffffff;
+  --aurora-glow: rgba(2, 132, 199, 0.22);
+  --aurora-ambient-1: rgba(186, 230, 253, 0.48);
+  --aurora-ambient-2: rgba(224, 231, 255, 0.54);
 
   /* Glassmorphism Surfaces */
-  --aurora-glass-bg: rgba(255, 255, 255, 0.62);
-  --aurora-glass-bg-elevated: rgba(213, 229, 229, 0.78);
-  --aurora-glass-bg-subtle: rgba(241, 247, 247, 0.52);
-  --aurora-glass-border: rgba(93, 107, 107, 0.16);
-  --aurora-glass-border-strong: rgba(93, 107, 107, 0.28);
-  --aurora-glass-highlight: rgba(255, 255, 255, 0.75);
-  --aurora-glass-shadow: 0 20px 45px -20px rgba(93, 107, 107, 0.28);
+  --aurora-glass-bg: rgba(255, 255, 255, 0.80);
+  --aurora-glass-bg-elevated: rgba(255, 255, 255, 0.92);
+  --aurora-glass-bg-subtle: rgba(241, 245, 249, 0.74);
+  --aurora-glass-border: rgba(15, 23, 42, 0.10);
+  --aurora-glass-border-strong: rgba(15, 23, 42, 0.18);
+  --aurora-glass-highlight: rgba(255, 255, 255, 0.92);
+  --aurora-glass-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.14);
   --aurora-blur: 22px;
 
-  /* Semantic Status Colors */
-  --aurora-success: #0f9d58;
-  --aurora-warning: #c27803;
-  --aurora-danger: #c83e3b;
-  --aurora-info: #2563eb;
+  /* Semantic Status Colors (Deep Jewel Tones for Daylight Clarity) */
+  --aurora-success: #059669;
+  --aurora-warning: #b45309;
+  --aurora-danger: #dc2626;
+  --aurora-info: #0284c7;
 
   /* Chart Series */
-  --aurora-chart-1: #3b6e70;
-  --aurora-chart-2: #c97b79;
-  --aurora-chart-3: #5d6b6b;
-  --aurora-chart-4: #4f7cac;
-  --aurora-chart-5: #b6894b;
-  --aurora-chart-grid: rgba(93, 107, 107, 0.14);
+  --aurora-chart-1: #0284c7;
+  --aurora-chart-2: #059669;
+  --aurora-chart-3: #6366f1;
+  --aurora-chart-4: #d97706;
+  --aurora-chart-5: #e11d48;
+  --aurora-chart-grid: rgba(15, 23, 42, 0.08);
 }

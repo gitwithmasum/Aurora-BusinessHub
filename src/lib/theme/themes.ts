@@ -36,18 +36,18 @@ export const AURORA_THEMES: Record<ThemeId, ThemePalette> = {
   "light-glass": {
     id: "light-glass",
     name: "Light Glass",
-    subtitle: "Frosted Daylight",
+    subtitle: "Porcelain Daylight · iOS Glass",
     mode: "light",
     colors: {
-      background: "#F1F7F7",
-      surface: "#D5E5E5",
-      secondarySurface: "#DDD3D3",
-      mutedAccent: "#BDD7D8",
-      lightAccent: "#F7CBCA",
-      primaryText: "#5D6B6B",
-      highlight: "#E09F9D",
+      background: "#F3F6FA",
+      surface: "#FFFFFF",
+      secondarySurface: "#E9EFF6",
+      mutedAccent: "#CBD5E1",
+      lightAccent: "#BAE6FD",
+      primaryText: "#0F172A",
+      highlight: "#0284C7",
     },
-    swatches: ["#F1F7F7", "#D5E5E5", "#F7CBCA", "#5D6B6B"],
+    swatches: ["#F3F6FA", "#FFFFFF", "#0284C7", "#0F172A"],
   },
 };
 

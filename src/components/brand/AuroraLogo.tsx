@@ -47,7 +47,7 @@ export function AuroraBrandTitle({
         width={896}
         height={242}
         className={cn(
-          "w-auto object-contain transition-transform duration-300 group-hover:brightness-110",
+          "aurora-wordmark-img w-auto object-contain transition-all duration-300 group-hover:brightness-110",
           compact ? "h-[34px]" : "h-[42px]"
         )}
       />

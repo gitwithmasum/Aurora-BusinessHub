@@ -20,7 +20,7 @@ export function BackendConnectionGuard({
   return (
     <div className="space-y-4">
       {isGuestMode && (
-        <div className="rounded-[18px] border border-amber-300/30 bg-gradient-to-r from-amber-500/10 via-slate-900/60 to-slate-950/80 p-3 px-4 shadow-[0_4px_20px_rgba(0,0,0,0.3)] backdrop-blur-md">
+        <div className="aurora-preview-banner rounded-[18px] border border-amber-300/30 bg-gradient-to-r from-amber-500/10 via-slate-900/60 to-slate-950/80 p-3 px-4 shadow-[0_4px_20px_rgba(0,0,0,0.3)] backdrop-blur-md">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs text-slate-300">
               <span className="flex h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(245,186,75,0.6)]" />
