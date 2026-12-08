@@ -104,7 +104,7 @@ export function WorkspaceSwitcher({
     }
 
     return (
-      <div className="aurora-capsule flex h-9 shrink-0 items-center gap-1.5 px-2.5 sm:px-3">
+      <div className="aurora-capsule hidden h-9 shrink-0 items-center gap-1.5 px-2.5 sm:flex sm:px-3">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--aurora-accent)]" />
         <select
           aria-label="Active workspace"

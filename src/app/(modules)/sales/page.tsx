@@ -1628,41 +1628,42 @@ function SalesWorkspace() {
         title="Quick POS Checkout"
         description="Tap products to build an instant multi-item bill and generate a receipt."
       >
-        <form onSubmit={handleCompleteSale} className="space-y-4">
-          {/* USB / Bluetooth Barcode & SKU Scanner Bar */}
-          <div className="rounded-2xl border border-sky-400/20 bg-sky-500/[0.06] p-2.5">
-            <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-300">
-              <span className="flex items-center gap-1.5">
-                <Barcode className="h-3.5 w-3.5" />
-                Barcode / SKU Scanner
-              </span>
-              <span className="text-slate-400">Press Enter to add</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={barcodeInput}
-                onChange={(e) => setBarcodeInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleBarcodeScan(barcodeInput);
-                  }
-                }}
-                placeholder="Scan barcode or type SKU (e.g. COM-KEY-75) + Enter..."
-                className="h-9 flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 font-mono text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
-              />
-              <GlassButton
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => handleBarcodeScan(barcodeInput)}
-              >
-                Add
-              </GlassButton>
-            </div>
+        {/* USB / Bluetooth Barcode & SKU Scanner Bar (outside form so Enter never submits sale) */}
+        <div className="mb-4 rounded-2xl border border-sky-400/20 bg-sky-500/[0.06] p-2.5">
+          <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+            <span className="flex items-center gap-1.5">
+              <Barcode className="h-3.5 w-3.5" />
+              Barcode / SKU Scanner
+            </span>
+            <span className="text-slate-400">Press Enter to add</span>
           </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={barcodeInput}
+              onChange={(e) => setBarcodeInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleBarcodeScan(barcodeInput);
+                }
+              }}
+              placeholder="Scan barcode or type SKU (e.g. COM-KEY-75) + Enter..."
+              className="h-9 flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 font-mono text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
+            />
+            <GlassButton
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => handleBarcodeScan(barcodeInput)}
+            >
+              Add
+            </GlassButton>
+          </div>
+        </div>
 
+        <form onSubmit={handleCompleteSale} className="space-y-4">
           {/* Quick Tap Catalog Shelf */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
