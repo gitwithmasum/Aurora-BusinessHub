@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils/cn";
 import { formatCurrency } from "@/lib/utils/format";
 import { validateStorageUpload } from "@/lib/storage/buckets";
 import { exportRowsToCsv, exportRowsToExcel } from "@/lib/operations/exports";
+import { printBulkPriceTagSheet } from "@/lib/operations/print-tools";
 import type {
   AttributeDef,
   AttrValueRow,
@@ -250,6 +251,17 @@ function ProductsWorkspace() {
   React.useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("action") === "new") {
+        setEditingId(null);
+        setModalOpen(true);
+        window.history.replaceState({}, "", "/products");
+      }
+    }
+  }, []);
 
   const isPreviewInteractive = !activeOrg || sampleMode;
 
@@ -923,6 +935,43 @@ function ProductsWorkspace() {
             >
               <Download className="h-3.5 w-3.5" />
               Excel
+            </GlassButton>
+            <GlassButton
+              variant="secondary"
+              size="sm"
+              className="rounded-full"
+              onClick={() => {
+                const currency = (
+                  activeOrg?.currency === "BDT" ||
+                  activeOrg?.currency === "SAR" ||
+                  activeOrg?.currency === "USD"
+                    ? activeOrg.currency
+                    : activeWorkspace.currency
+                ) as "BDT" | "SAR" | "USD";
+                const ok = printBulkPriceTagSheet(
+                  activeOrg?.organizationName ?? activeWorkspace.name,
+                  filteredProducts.map((p) => ({
+                    sku: p.sku,
+                    barcode: p.barcode,
+                    name: p.name,
+                    brand: p.brandName,
+                    price: Number(p.selling_price),
+                    currency,
+                  }))
+                );
+                if (!ok) {
+                  toast({
+                    title:
+                      filteredProducts.length === 0
+                        ? "No products in current filter to print"
+                        : "Allow pop-ups to print barcode tag sheet",
+                    tone: "warning",
+                  });
+                }
+              }}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Print Tags
             </GlassButton>
             <GlassButton
               variant="primary"

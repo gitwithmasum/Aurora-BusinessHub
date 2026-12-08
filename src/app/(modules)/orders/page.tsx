@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   FileText,
+  MessageCircle,
   PackageCheck,
   Plus,
   Printer,
@@ -29,6 +30,7 @@ import {
 import { calculateSaleTotals } from "@/lib/operations/calculations";
 import { formatCurrency } from "@/lib/utils/format";
 import { exportDocumentPdf } from "@/lib/operations/exports";
+import { buildWhatsAppInvoiceUrl } from "@/lib/operations/print-tools";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
 import {
   Drawer,
@@ -1186,7 +1188,33 @@ function OrdersInvoicesWorkspace() {
                   </GlassButton>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <GlassButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const url = buildWhatsAppInvoiceUrl({
+                      phone: selectedInvoice.counterparty_contact,
+                      businessName:
+                        biz?.business_name ||
+                        activeOrg?.organizationName ||
+                        activeWorkspace.name,
+                      customerName: selectedInvoice.counterparty_name,
+                      invoiceNumber: selectedInvoice.invoice_number,
+                      totalAmount: Number(selectedInvoice.total_amount),
+                      paidAmount:
+                        selectedInvoice.payment_status === "paid"
+                          ? Number(selectedInvoice.total_amount)
+                          : 0,
+                      currency: activeCurrency,
+                      dueDate: selectedInvoice.due_date,
+                    });
+                    window.open(url, "_blank", "noopener,noreferrer");
+                  }}
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
+                  WhatsApp
+                </GlassButton>
                 <GlassButton
                   size="sm"
                   variant="secondary"

@@ -35,7 +35,10 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
-import { useWorkspace } from "@/context/WorkspaceContext";
+import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
+import { getInventorySampleForIndustry } from "@/data/demo/industry-profiles";
+import { getSalesCrmSampleForIndustry } from "@/data/demo/sales-crm-sample";
+import { getFinanceGrowthSampleForIndustry } from "@/data/demo/finance-growth-sample";
 import { ROLE_LABELS } from "@/lib/auth/rbac";
 import { cn } from "@/lib/utils/cn";
 import { AuroraBrandTitle, AuroraLogoMark } from "@/components/brand/AuroraLogo";
@@ -176,8 +179,42 @@ function SidebarContent({
     sidebarPrefs,
     visibleNavGroups,
     setSidebarLayoutMode,
+    activeWorkspace,
   } = useWorkspace();
   const [mounted, setMounted] = React.useState(false);
+
+  const liveBadges = React.useMemo<Record<string, { count: number; tone: "amber" | "sky" | "emerald" }>>(() => {
+    const industry = resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey);
+    const inv = getInventorySampleForIndustry(industry);
+    const salesCrm = getSalesCrmSampleForIndustry(industry);
+    const fin = getFinanceGrowthSampleForIndustry(industry);
+
+    const minStockByProduct = new Map(
+      inv.products.map((p) => [p.id, Number(p.min_stock ?? 0)])
+    );
+    const lowStockCount = inv.inventory.filter(
+      (r) => Number(r.quantity_on_hand) <= (minStockByProduct.get(r.product_id) ?? 0)
+    ).length;
+    const pendingOrdersCount = salesCrm.sales.filter(
+      (s) =>
+        s.order_status !== "completed" &&
+        s.order_status !== "cancelled" &&
+        s.order_status !== "returned"
+    ).length;
+    const pendingExpensesCount = fin.expenses.filter(
+      (e) => e.approval_status === "pending"
+    ).length;
+    const pendingProposalsCount = fin.proposals.filter(
+      (p) => p.status === "pending_approval"
+    ).length;
+
+    const map: Record<string, { count: number; tone: "amber" | "sky" | "emerald" }> = {};
+    if (lowStockCount > 0) map.inventory = { count: lowStockCount, tone: "amber" };
+    if (pendingOrdersCount > 0) map.orders = { count: pendingOrdersCount, tone: "sky" };
+    if (pendingExpensesCount > 0) map.expenses = { count: pendingExpensesCount, tone: "amber" };
+    if (pendingProposalsCount > 0) map["ai-assistant"] = { count: pendingProposalsCount, tone: "emerald" };
+    return map;
+  }, [activeOrg?.categorySlug, activeWorkspace.industryKey]);
   const [activeHoverBloom, setActiveHoverBloom] = React.useState<{
     id: string;
     label: string;
@@ -460,10 +497,35 @@ function SidebarContent({
                             </span>
                           )}
 
-                          {!collapsed && !isBento && item.badge && (
-                            <span className="system-code relative z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--aurora-accent)] px-1.5 text-[10px] font-bold text-[var(--aurora-accent-contrast)]">
-                              {item.badge}
+                          {!collapsed && !isBento && (item.badge || liveBadges[item.id]) && (
+                            <span
+                              className={cn(
+                                "system-code relative z-10 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums",
+                                item.badge
+                                  ? "bg-[var(--aurora-accent)] text-[var(--aurora-accent-contrast)]"
+                                  : liveBadges[item.id]?.tone === "amber"
+                                    ? "bg-amber-500/20 text-amber-300 border border-amber-400/25"
+                                    : liveBadges[item.id]?.tone === "emerald"
+                                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/25"
+                                      : "bg-sky-500/20 text-sky-300 border border-sky-400/25"
+                              )}
+                            >
+                              {item.badge ?? liveBadges[item.id]?.count}
                             </span>
+                          )}
+
+                          {(collapsed || isBento) && liveBadges[item.id] && (
+                            <span
+                              title={`${liveBadges[item.id].count} pending action(s)`}
+                              className={cn(
+                                "pointer-events-none absolute right-1.5 top-1.5 z-20 h-2 w-2 rounded-full ring-2 ring-[var(--aurora-surface)]",
+                                liveBadges[item.id]?.tone === "amber"
+                                  ? "bg-amber-400"
+                                  : liveBadges[item.id]?.tone === "emerald"
+                                    ? "bg-emerald-400"
+                                    : "bg-sky-400"
+                              )}
+                            />
                           )}
                         </Link>
                       </div>

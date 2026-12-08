@@ -156,6 +156,13 @@ function ExpensesWorkspace() {
 
   React.useEffect(() => {
     setExpenseDate(new Date().toISOString().slice(0, 10));
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("action") === "new") {
+        setDrawerOpen(true);
+        window.history.replaceState({}, "", "/expenses");
+      }
+    }
   }, []);
 
   const canApprove = activeOrg

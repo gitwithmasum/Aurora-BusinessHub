@@ -209,7 +209,39 @@ function PurchasesWorkspace() {
     const eta = new Date(today.getTime() + 12 * 86400000);
     setPurchaseDate(today.toISOString().slice(0, 10));
     setExpectedDelivery(eta.toISOString().slice(0, 10));
-  }, []);
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("action") === "new") {
+        const reqSku = params.get("sku")?.trim();
+        const reqQty = Math.max(1, Number(params.get("qty")) || 20);
+        const matchedProd = reqSku
+          ? industrySample.products.find(
+              (p) => p.sku.toLowerCase() === reqSku.toLowerCase()
+            ) ?? industrySample.products[0]
+          : industrySample.products[0];
+        if (matchedProd) {
+          setDraftLines([
+            {
+              productId: matchedProd.id,
+              quantity: reqQty,
+              unitPrice: Number(matchedProd.purchase_cost) || 25,
+            },
+          ]);
+        }
+        if (reqSku) {
+          setNotes(`Replenishment PO triggered from Inventory alert (${reqSku})`);
+          toast({
+            title: `Reorder PO pre-filled for ${reqSku}`,
+            description: `Quantity set to ${reqQty} units. Review supplier and submit.`,
+            tone: "info",
+          });
+        }
+        setCreateOpen(true);
+        window.history.replaceState({}, "", "/purchases");
+      }
+    }
+  }, [industrySample.products, toast]);
 
   const canApprove = activeOrg
     ? hasPermission(activeOrg.roleKey, "purchases.write") &&

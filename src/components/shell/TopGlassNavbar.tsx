@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowUpRight,
   Bell,
   CalendarClock,
   Check,
@@ -12,6 +13,7 @@ import {
   Palette,
   Plus,
   Search,
+  Zap,
 } from "lucide-react";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { ALL_NAV_ITEMS } from "@/config/navigation";
@@ -20,6 +22,9 @@ import { useTheme } from "@/context/ThemeContext";
 import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import { THEME_LIST } from "@/lib/theme/themes";
 import { getDemoNotifications } from "@/data/demo/executive-dashboard";
+import { getProductsSampleForIndustry } from "@/data/demo/industry-profiles";
+import { getSalesCrmSampleForIndustry } from "@/data/demo/sales-crm-sample";
+import { getSupplyLogisticsSampleForIndustry } from "@/data/demo/supply-logistics-sample";
 import { cn } from "@/lib/utils/cn";
 import {
   GlassBadge,
@@ -34,13 +39,18 @@ export function TopGlassNavbar() {
   const { user, profile, activeOrg } = useAuth();
   const { themeId, setThemeId, language, setLanguage } = useTheme();
   const { setMobileDrawerOpen, activeWorkspace } = useWorkspace();
-  const demoNotifications = React.useMemo(
-    () =>
-      getDemoNotifications(
-        resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey)
-      ),
-    [activeOrg?.categorySlug, activeWorkspace.industryKey]
+  const activeIndustry = resolveIndustryKey(
+    activeOrg?.categorySlug,
+    activeWorkspace.industryKey
   );
+  const demoNotifications = React.useMemo(
+    () => getDemoNotifications(activeIndustry),
+    [activeIndustry]
+  );
+  const [demoNotifsRead, setDemoNotifsRead] = React.useState(false);
+  React.useEffect(() => {
+    setDemoNotifsRead(false);
+  }, [activeIndustry]);
   const { toast } = useToast();
 
   const [now, setNow] = React.useState<string>("");
@@ -142,13 +152,164 @@ export function TopGlassNavbar() {
 
   const filteredNav = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return ALL_NAV_ITEMS.slice(0, 8);
+    if (!q) return ALL_NAV_ITEMS.slice(0, 6);
     return ALL_NAV_ITEMS.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q)
     );
   }, [searchQuery]);
+
+  const osCommands = React.useMemo(() => {
+    const allCommands: {
+      id: string;
+      label: string;
+      subtitle: string;
+      badge: string;
+      run: () => void;
+    }[] = [
+      {
+        id: "cmd-pos",
+        label: "Quick POS Sale",
+        subtitle: "Open Sales Register & Quick POS checkout drawer",
+        badge: "Action",
+        run: () => router.push("/sales?action=new"),
+      },
+      {
+        id: "cmd-product",
+        label: "Add New Product",
+        subtitle: "Create a new catalog SKU with pricing & barcode",
+        badge: "Action",
+        run: () => router.push("/products?action=new"),
+      },
+      {
+        id: "cmd-po",
+        label: "New Purchase Order",
+        subtitle: "Draft a supplier PO for inventory replenishment",
+        badge: "Action",
+        run: () => router.push("/purchases?action=new"),
+      },
+      {
+        id: "cmd-expense",
+        label: "Record Expense",
+        subtitle: "Log an operating cost with budget guard check",
+        badge: "Action",
+        run: () => router.push("/expenses?action=new"),
+      },
+      ...THEME_LIST.map((t) => ({
+        id: `cmd-theme-${t.id}`,
+        label: `Switch Theme: ${t.name}`,
+        subtitle: t.subtitle,
+        badge: "Theme",
+        run: () => {
+          setThemeId(t.id);
+          toast({ title: `Theme: ${t.name}`, description: t.subtitle, tone: "success" });
+        },
+      })),
+      {
+        id: "cmd-lang",
+        label: `Toggle Language (${language === "en" ? "Switch to বাংলা" : "Switch to English"})`,
+        subtitle: "Instant shell localization toggle",
+        badge: "OS",
+        run: () => {
+          const next = language === "en" ? "bn" : "en";
+          setLanguage(next);
+          toast({
+            title: next === "bn" ? "Language: বাংলা" : "Language: English",
+            tone: "info",
+          });
+        },
+      },
+    ];
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allCommands.slice(0, 4);
+    return allCommands.filter(
+      (c) =>
+        c.label.toLowerCase().includes(q) ||
+        c.subtitle.toLowerCase().includes(q) ||
+        c.badge.toLowerCase().includes(q)
+    );
+  }, [searchQuery, router, setThemeId, language, setLanguage, toast]);
+
+  const previewRecordResults = React.useMemo(() => {
+    if (activeOrg) return [];
+    const q = searchQuery.trim().toLowerCase();
+    if (q.length < 1) return [];
+
+    const results: { type: string; id: string; title: string; subtitle: string; href: string }[] = [];
+    const productsBundle = getProductsSampleForIndustry(activeIndustry);
+    const salesBundle = getSalesCrmSampleForIndustry(activeIndustry);
+    const supplyBundle = getSupplyLogisticsSampleForIndustry(activeIndustry);
+
+    for (const p of productsBundle.products) {
+      if (
+        p.name.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q)
+      ) {
+        results.push({
+          type: "Product",
+          id: p.id,
+          title: p.name,
+          subtitle: `SKU: ${p.sku} · ৳${Number(p.selling_price).toLocaleString("en-US")}`,
+          href: "/products",
+        });
+      }
+    }
+    const customerNameMap = new Map(
+      salesBundle.customers.map((c) => [c.id, c.full_name])
+    );
+    for (const c of salesBundle.customers) {
+      if (
+        c.full_name.toLowerCase().includes(q) ||
+        (c.phone ?? "").toLowerCase().includes(q) ||
+        (c.segment ?? "").toLowerCase().includes(q)
+      ) {
+        results.push({
+          type: "Customer",
+          id: c.id,
+          title: c.full_name,
+          subtitle: `${c.segment.toUpperCase()} · ${c.phone ?? "No phone"}`,
+          href: "/customers",
+        });
+      }
+    }
+    for (const s of salesBundle.sales) {
+      const custName = s.customer_id
+        ? customerNameMap.get(s.customer_id) ?? "Customer"
+        : "Walk-in";
+      if (
+        s.invoice_number.toLowerCase().includes(q) ||
+        custName.toLowerCase().includes(q)
+      ) {
+        results.push({
+          type: "Invoice",
+          id: s.id,
+          title: s.invoice_number,
+          subtitle: `${custName} · ৳${Number(s.grand_total).toLocaleString("en-US")} (${s.payment_status})`,
+          href: "/sales",
+        });
+      }
+    }
+    for (const sup of supplyBundle.suppliers) {
+      if (
+        sup.name.toLowerCase().includes(q) ||
+        (sup.country ?? "").toLowerCase().includes(q)
+      ) {
+        results.push({
+          type: "Supplier",
+          id: sup.id,
+          title: sup.name,
+          subtitle: `${sup.country ?? "Global"} · ${sup.incoterm} · ${sup.lead_time_days}d lead`,
+          href: "/suppliers",
+        });
+      }
+    }
+    return results.slice(0, 8);
+  }, [activeOrg, activeIndustry, searchQuery]);
+
+  const hasUnreadNotifs = activeOrg
+    ? liveNotifs.some((n) => !n.is_read)
+    : !demoNotifsRead && demoNotifications.length > 0;
 
   const handleQuickAction = (label: string, href: string) => {
     setQuickCreateOpen(false);
@@ -227,12 +388,13 @@ export function TopGlassNavbar() {
               {quickCreateOpen && (
                 <div className="aurora-glass-elevated absolute right-0 mt-2 w-60 rounded-[20px] p-2 z-40">
                   <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--aurora-text-muted)]">
-                    Quick Actions (Roadmap Preview)
+                    Quick Create
                   </div>
                   {[
-                    { label: "New Daily Sale", href: "/sales" },
-                    { label: "Add Product", href: "/products" },
-                    { label: "Create Purchase Order", href: "/purchases" },
+                    { label: "Quick POS Sale", href: "/sales?action=new" },
+                    { label: "Add Product", href: "/products?action=new" },
+                    { label: "New Purchase Order", href: "/purchases?action=new" },
+                    { label: "Record Expense", href: "/expenses?action=new" },
                     { label: "Import & Duty Estimate", href: "/import-management" },
                   ].map((act) => (
                     <button
@@ -357,7 +519,9 @@ export function TopGlassNavbar() {
                 }}
               >
                 <Bell className="h-4 w-4" />
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--aurora-warning)]" />
+                {hasUnreadNotifs && (
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--aurora-warning)]" />
+                )}
               </GlassButton>
 
               {notifOpen && (
@@ -387,7 +551,26 @@ export function TopGlassNavbar() {
                         Mark all read
                       </button>
                     ) : (
-                      <GlassBadge tone="warning">Demo Alerts</GlassBadge>
+                      <div className="flex items-center gap-2">
+                        {!demoNotifsRead && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDemoNotifsRead(true);
+                              toast({
+                                title: "All alerts marked read",
+                                tone: "info",
+                              });
+                            }}
+                            className="cursor-pointer text-[10px] font-medium text-[var(--aurora-accent)] hover:underline"
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                        <GlassBadge tone={demoNotifsRead ? "neutral" : "warning"}>
+                          {demoNotifsRead ? "Cleared" : "Live Alerts"}
+                        </GlassBadge>
+                      </div>
                     )}
                   </div>
                   <div className="max-h-72 space-y-2 overflow-y-auto">
@@ -421,22 +604,31 @@ export function TopGlassNavbar() {
                       )
                     ) : (
                       demoNotifications.map((n) => (
-                        <div
+                        <button
                           key={n.id}
-                          className="aurora-glass-subtle rounded-2xl p-2.5 text-xs"
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            if (n.href) router.push(n.href);
+                          }}
+                          className={cn(
+                            "aurora-glass-subtle w-full cursor-pointer rounded-2xl p-2.5 text-left text-xs transition-colors hover:bg-[var(--aurora-glass-bg)]",
+                            demoNotifsRead && "opacity-70"
+                          )}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-[var(--aurora-text-strong)]">
                               {n.title}
                             </span>
-                            <span className="text-[10px] text-[var(--aurora-text-muted)]">
+                            <span className="flex items-center gap-1 text-[10px] text-[var(--aurora-text-muted)]">
                               {n.time}
+                              {n.href && <ArrowUpRight className="h-3 w-3 text-[var(--aurora-accent)]" />}
                             </span>
                           </div>
                           <p className="mt-1 text-[11px] text-[var(--aurora-text-muted)]">
                             {n.detail}
                           </p>
-                        </div>
+                        </button>
                       ))
                     )}
                   </div>
@@ -462,15 +654,15 @@ export function TopGlassNavbar() {
         </div>
       </header>
 
-      {/* Global Search Modal */}
+      {/* Global Search & Command Palette */}
       <GlassDialog
         open={searchOpen}
         onOpenChange={setSearchOpen}
-        title="Unified Global Search"
+        title="Command & Record Palette"
         description={
           activeOrg
-            ? `Searching modules & live records in ${activeOrg.organizationName}`
-            : "Search across modules now; live records index once signed into an organization."
+            ? `Searching commands, modules & live records in ${activeOrg.organizationName}`
+            : `Instant commands, modules & ${activeWorkspace.name} records (SKU, Customers, Invoices, Suppliers)`
         }
         maxWidth="md"
       >
@@ -479,7 +671,7 @@ export function TopGlassNavbar() {
             autoFocus
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search products, customers, suppliers, invoices, POs, or modules..."
+            placeholder="Type a command, theme, SKU, customer, invoice, or module..."
           />
           {activeOrg && (
             <div className="flex flex-wrap gap-1.5">
@@ -502,6 +694,37 @@ export function TopGlassNavbar() {
                 >
                   {s.label}
                 </GlassButton>
+              ))}
+            </div>
+          )}
+
+          {osCommands.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--aurora-text-muted)]">
+                <Zap className="h-3 w-3 text-[var(--aurora-accent)]" />
+                Instant OS Commands
+              </div>
+              {osCommands.map((cmd) => (
+                <button
+                  key={cmd.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSearchQuery("");
+                    cmd.run();
+                  }}
+                  className="aurora-glass-subtle flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-2 text-left transition-colors hover:bg-[var(--aurora-glass-bg)]"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--aurora-text-strong)]">
+                      {cmd.label}
+                    </div>
+                    <div className="truncate text-[11px] text-[var(--aurora-text-muted)]">
+                      {cmd.subtitle}
+                    </div>
+                  </div>
+                  <GlassBadge tone="accent">{cmd.badge}</GlassBadge>
+                </button>
               ))}
             </div>
           )}
@@ -535,31 +758,67 @@ export function TopGlassNavbar() {
             </div>
           )}
 
-          <div className="space-y-1.5">
-            {filteredNav.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setSearchOpen(false);
-                  router.push(item.href);
-                }}
-                className="aurora-glass-subtle flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors hover:border-[var(--aurora-glass-border-strong)] hover:bg-[var(--aurora-glass-bg)]"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[var(--aurora-text-strong)]">
-                    {item.label}
+          {previewRecordResults.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--aurora-text-muted)]">
+                Workspace Records ({previewRecordResults.length})
+              </div>
+              {previewRecordResults.map((res) => (
+                <button
+                  key={`preview-${res.type}-${res.id}`}
+                  type="button"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSearchQuery("");
+                    router.push(res.href);
+                  }}
+                  className="aurora-glass-subtle flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-2 text-left transition-colors hover:bg-[var(--aurora-glass-bg)]"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--aurora-text-strong)]">
+                      {res.title}
+                    </div>
+                    <div className="truncate text-[11px] text-[var(--aurora-text-muted)]">
+                      {res.subtitle}
+                    </div>
                   </div>
-                  <div className="truncate text-[11px] text-[var(--aurora-text-muted)]">
-                    {item.description}
+                  <GlassBadge tone="info">{res.type}</GlassBadge>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {filteredNav.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--aurora-text-muted)]">
+                OS Modules
+              </div>
+              {filteredNav.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setSearchQuery("");
+                    router.push(item.href);
+                  }}
+                  className="aurora-glass-subtle flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-colors hover:border-[var(--aurora-glass-border-strong)] hover:bg-[var(--aurora-glass-bg)]"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--aurora-text-strong)]">
+                      {item.label}
+                    </div>
+                    <div className="truncate text-[11px] text-[var(--aurora-text-muted)]">
+                      {item.description}
+                    </div>
                   </div>
-                </div>
-                <GlassBadge tone={item.href === "/" ? "success" : "info"}>
-                  {item.phase}
-                </GlassBadge>
-              </button>
-            ))}
-          </div>
+                  <GlassBadge tone={item.href === "/" ? "success" : "info"}>
+                    {item.phase}
+                  </GlassBadge>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </GlassDialog>
     </>

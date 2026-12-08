@@ -87,6 +87,7 @@ export interface DemoNotificationItem {
   title: string;
   detail: string;
   time: string;
+  href?: string;
 }
 
 const INDUSTRY_NOTIFICATIONS: Record<IndustryProfileKey, DemoNotificationItem[]> = {
@@ -96,18 +97,21 @@ const INDUSTRY_NOTIFICATIONS: Record<IndustryProfileKey, DemoNotificationItem[]>
       title: "Low Stock Warning (Sample)",
       detail: "AeroPulse Pro ANC Wireless dropped to 6 units (min: 15).",
       time: "12m ago",
+      href: "/inventory",
     },
     {
       id: "notif-2",
       title: "Pending Supply Shipment Review",
       detail: "Sample PO-2026-041 awaits customs & warehouse clearance check.",
       time: "1h ago",
+      href: "/purchases",
     },
     {
       id: "notif-3",
       title: "Unpaid Wholesale Invoice",
       detail: "Sample invoice INV-1084 has ৳42,500 outstanding balance.",
       time: "3h ago",
+      href: "/orders",
     },
   ],
   electronics: [
@@ -116,18 +120,21 @@ const INDUSTRY_NOTIFICATIONS: Record<IndustryProfileKey, DemoNotificationItem[]>
       title: "Low Stock Warning (Sample)",
       detail: "Keycraft Mechanical 75% Pro dropped to 5 units (min: 12).",
       time: "10m ago",
+      href: "/inventory",
     },
     {
       id: "notif-e2",
       title: "Inbound Hardware Consignment",
       detail: "Sample PO-TECH-108 arrived at Hub — ready for serial QA scan.",
       time: "48m ago",
+      href: "/purchases",
     },
     {
       id: "notif-e3",
       title: "Corporate B2B Invoice Due",
       detail: "Sample invoice INV-2204 has $1,420 outstanding balance.",
       time: "2h ago",
+      href: "/orders",
     },
   ],
   fashion: [
@@ -136,18 +143,21 @@ const INDUSTRY_NOTIFICATIONS: Record<IndustryProfileKey, DemoNotificationItem[]>
       title: "Low Stock Warning (Sample)",
       detail: "Nomad Linen Overshirt (Size M) dropped to 4 units (min: 10).",
       time: "15m ago",
+      href: "/inventory",
     },
     {
       id: "notif-f2",
       title: "Seasonal Capsule Restock Ready",
       detail: "Sample PO-FASH-089 cleared quality check for flagship showroom.",
       time: "1h ago",
+      href: "/purchases",
     },
     {
       id: "notif-f3",
       title: "Boutique Wholesale Balance",
       detail: "Sample invoice INV-1942 has ৳38,000 pending settlement.",
       time: "3h ago",
+      href: "/orders",
     },
   ],
   perfume: [
@@ -156,18 +166,21 @@ const INDUSTRY_NOTIFICATIONS: Record<IndustryProfileKey, DemoNotificationItem[]>
       title: "Low Stock Warning (Sample)",
       detail: "Lattafa Khamrah 100ml EDP dropped to 6 units (min: 15).",
       time: "12m ago",
+      href: "/inventory",
     },
     {
       id: "notif-p2",
       title: "Pending KSA Shipment Review",
       detail: "Sample PO-2026-041 awaits Dangerous Goods clearance check.",
       time: "1h ago",
+      href: "/purchases",
     },
     {
       id: "notif-p3",
       title: "Unpaid Wholesale Invoice",
       detail: "Sample invoice INV-1084 has ৳42,500 outstanding balance.",
       time: "3h ago",
+      href: "/orders",
     },
   ],
 };

@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Ban,
   Banknote,
+  Barcode,
   Calendar,
   CheckCircle2,
   Copy,
@@ -14,8 +15,10 @@ import {
   FileSpreadsheet,
   LayoutGrid,
   List,
+  MessageCircle,
   Minus,
   Plus,
+  Printer,
   Receipt,
   RotateCcw,
   Search,
@@ -40,6 +43,10 @@ import {
   exportRowsToCsv,
   exportRowsToExcel,
 } from "@/lib/operations/exports";
+import {
+  buildWhatsAppInvoiceUrl,
+  printThermalReceipt80mm,
+} from "@/lib/operations/print-tools";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
 import {
   ConfirmDialog,
@@ -181,6 +188,7 @@ function SalesWorkspace() {
   // Quick POS Drawer State
   const [posOpen, setPosOpen] = React.useState(false);
   const [posSearch, setPosSearch] = React.useState("");
+  const [barcodeInput, setBarcodeInput] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [customerId, setCustomerId] = React.useState("");
   const [saleDate, setSaleDate] = React.useState("2026-12-05");
@@ -200,6 +208,13 @@ function SalesWorkspace() {
 
   React.useEffect(() => {
     setSaleDate(new Date().toISOString().slice(0, 10));
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("action") === "new") {
+        setPosOpen(true);
+        window.history.replaceState({}, "", "/sales");
+      }
+    }
   }, []);
 
   const applySampleData = React.useCallback(() => {
@@ -715,6 +730,84 @@ function SalesWorkspace() {
     ].join("\n");
     void navigator.clipboard?.writeText(summary);
     toast({ title: "Receipt summary copied", description: "Ready to paste in WhatsApp or Messenger.", tone: "info" });
+  };
+
+  const printSaleThermal = (sale: SaleRow) => {
+    const linesForSale = itemsBySaleId.get(sale.id) ?? [];
+    const custName = sale.customer_id
+      ? customerMap.get(sale.customer_id) || "Customer"
+      : "Walk-In Customer";
+    const ok = printThermalReceipt80mm({
+      businessName: activeOrg?.organizationName ?? activeWorkspace.name,
+      invoiceNumber: sale.invoice_number,
+      saleDate: sale.sale_date,
+      customerName: custName,
+      channel: sale.channel,
+      paymentMethod: sale.payment_method,
+      paymentStatus: sale.payment_status,
+      currency: activeCurrency,
+      subtotal: Number(sale.subtotal),
+      discountTotal: Number(sale.discount_total),
+      taxTotal: Number(sale.tax_total),
+      grandTotal: Number(sale.grand_total),
+      paidAmount: Number(sale.paid_amount),
+      items: linesForSale.map((it) => ({
+        name: it.product_name_snapshot,
+        sku: it.sku_snapshot,
+        quantity: it.quantity,
+        unitPrice: Number(it.unit_price),
+        discount: Number(it.discount_amount),
+        lineTotal: Number(it.line_total),
+      })),
+    });
+    if (!ok) {
+      toast({
+        title: "Allow pop-ups to print 80mm thermal receipt",
+        tone: "warning",
+      });
+    }
+  };
+
+  const shareSaleWhatsApp = (sale: SaleRow) => {
+    const custName = sale.customer_id
+      ? customerMap.get(sale.customer_id) || "Customer"
+      : "Walk-In Customer";
+    const url = buildWhatsAppInvoiceUrl({
+      businessName: activeOrg?.organizationName ?? activeWorkspace.name,
+      customerName: custName,
+      invoiceNumber: sale.invoice_number,
+      totalAmount: Number(sale.grand_total),
+      paidAmount: Number(sale.paid_amount),
+      currency: activeCurrency,
+    });
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleBarcodeScan = (rawCode: string) => {
+    const code = rawCode.trim().toLowerCase();
+    if (!code) return;
+    const match =
+      products.find((p) => p.sku.toLowerCase() === code) ??
+      products.find(
+        (p) =>
+          p.sku.toLowerCase().includes(code) ||
+          p.name.toLowerCase().includes(code)
+      );
+    if (!match) {
+      toast({
+        title: "SKU / Barcode not found",
+        description: `No catalog item matched "${rawCode.trim()}".`,
+        tone: "warning",
+      });
+      return;
+    }
+    quickTapProduct(match);
+    setBarcodeInput("");
+    toast({
+      title: `Scanned ${match.sku}`,
+      description: `Added ${match.name} to POS cart.`,
+      tone: "success",
+    });
   };
 
   const columns = React.useMemo<ColumnDef<SaleRow>[]>(
@@ -1323,7 +1416,23 @@ function SalesWorkspace() {
                     </>
                   )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <GlassButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => shareSaleWhatsApp(selectedSale)}
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
+                  WhatsApp
+                </GlassButton>
+                <GlassButton
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => printSaleThermal(selectedSale)}
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  80mm Thermal
+                </GlassButton>
                 <GlassButton
                   size="sm"
                   variant="secondary"
@@ -1338,7 +1447,7 @@ function SalesWorkspace() {
                   onClick={() => downloadInvoicePdf(selectedSale)}
                 >
                   <Download className="h-3.5 w-3.5" />
-                  PDF Receipt
+                  PDF
                 </GlassButton>
               </div>
             </div>
@@ -1520,6 +1629,40 @@ function SalesWorkspace() {
         description="Tap products to build an instant multi-item bill and generate a receipt."
       >
         <form onSubmit={handleCompleteSale} className="space-y-4">
+          {/* USB / Bluetooth Barcode & SKU Scanner Bar */}
+          <div className="rounded-2xl border border-sky-400/20 bg-sky-500/[0.06] p-2.5">
+            <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+              <span className="flex items-center gap-1.5">
+                <Barcode className="h-3.5 w-3.5" />
+                Barcode / SKU Scanner
+              </span>
+              <span className="text-slate-400">Press Enter to add</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleBarcodeScan(barcodeInput);
+                  }
+                }}
+                placeholder="Scan barcode or type SKU (e.g. COM-KEY-75) + Enter..."
+                className="h-9 flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 font-mono text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
+              />
+              <GlassButton
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => handleBarcodeScan(barcodeInput)}
+              >
+                Add
+              </GlassButton>
+            </div>
+          </div>
+
           {/* Quick Tap Catalog Shelf */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
