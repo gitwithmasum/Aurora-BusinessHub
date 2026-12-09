@@ -22,12 +22,18 @@ interface AuthContextValue {
   supabaseConfigured: boolean;
   loading: boolean;
   user: User | null;
-  profile: { fullName: string; phone: string } | null;
+  profile: {
+    fullName: string;
+    phone: string;
+    avatarUrl: string | null;
+    jobTitle: string;
+  } | null;
   memberships: OrgMembershipSummary[];
   activeOrg: OrgMembershipSummary | null;
   setActiveOrgId: (orgId: string) => void;
   refreshAuth: () => Promise<void>;
   signOut: () => Promise<void>;
+  signOutAllDevices: () => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -42,6 +48,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = React.useState<{
     fullName: string;
     phone: string;
+    avatarUrl: string | null;
+    jobTitle: string;
   } | null>(null);
   const [memberships, setMemberships] = React.useState<OrgMembershipSummary[]>([]);
   const [activeOrgId, setActiveOrgIdState] = React.useState<string | null>(null);
@@ -70,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const [{ data: profileRow }, { data: memberRows }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("full_name, phone")
+          .select("full_name, phone, avatar_path")
           .eq("id", currentUser.id)
           .maybeSingle(),
         supabase
@@ -96,13 +104,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           .eq("status", "active"),
       ]);
 
+      const meta = (currentUser.user_metadata ?? {}) as Record<string, unknown>;
+      const resolvedAvatar =
+        (typeof profileRow?.avatar_path === "string" && profileRow.avatar_path.trim()) ||
+        (typeof meta.avatar_url === "string" && meta.avatar_url.trim()) ||
+        (typeof meta.picture === "string" && meta.picture.trim()) ||
+        null;
+
       setProfile({
         fullName:
           profileRow?.full_name ||
-          (currentUser.user_metadata?.full_name as string) ||
+          (typeof meta.full_name === "string" ? meta.full_name : "") ||
+          (typeof meta.name === "string" ? meta.name : "") ||
           currentUser.email ||
           "User",
         phone: profileRow?.phone || "",
+        avatarUrl: resolvedAvatar,
+        jobTitle: typeof meta.job_title === "string" ? meta.job_title : "",
       });
 
       const mapped: OrgMembershipSummary[] = (memberRows ?? [])
@@ -172,7 +190,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
+    }
+    setUser(null);
+    setProfile(null);
+    setMemberships([]);
+    setActiveOrgIdState(null);
+    try {
+      localStorage.removeItem(ACTIVE_ORG_KEY);
+    } catch {
+      // Ignore storage error
+    }
+    router.push("/auth/login");
+    router.refresh();
+  };
+
+  const signOutAllDevices = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut({ scope: "global" });
     }
     setUser(null);
     setProfile(null);
@@ -204,6 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setActiveOrgId,
         refreshAuth: loadUserAndOrgs,
         signOut,
+        signOutAllDevices,
       }}
     >
       {children}

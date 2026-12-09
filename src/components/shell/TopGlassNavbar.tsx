@@ -641,11 +641,21 @@ export function TopGlassNavbar() {
               href={user ? "/profile" : "/auth/login"}
               className="aurora-capsule flex h-9 shrink-0 items-center gap-2 pl-1.5 pr-2.5 transition-all hover:border-[var(--aurora-glass-border-strong)] sm:pr-3"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--aurora-accent)] text-[10px] font-bold text-[var(--aurora-accent-contrast)]">
-                {(user ? profile?.fullName || user.email || "U" : "MB")
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </span>
+              {user && profile?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatarUrl}
+                  alt={profile.fullName || "Profile"}
+                  referrerPolicy="no-referrer"
+                  className="h-6 w-6 rounded-full object-cover ring-1 ring-white/20"
+                />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--aurora-accent)] text-[10px] font-bold text-[var(--aurora-accent-contrast)]">
+                  {(user ? profile?.fullName || user.email || "U" : "MB")
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </span>
+              )}
               <span className="hidden text-[12.5px] font-semibold text-[var(--aurora-text-strong)] xl:inline">
                 {user ? "Profile" : "Sign In"}
               </span>

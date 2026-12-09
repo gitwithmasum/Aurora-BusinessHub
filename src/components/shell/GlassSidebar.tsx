@@ -553,7 +553,17 @@ function SidebarContent({
           )}
         >
           <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--aurora-surface-2)] text-xs font-bold text-[var(--aurora-text-strong)]">
-            {initials}
+            {user && profile?.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.avatarUrl}
+                alt={displayName}
+                referrerPolicy="no-referrer"
+                className="h-9 w-9 rounded-full object-cover"
+              />
+            ) : (
+              initials
+            )}
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--aurora-surface)] bg-[var(--aurora-success)]" />
           </div>
           {!collapsed && (
