@@ -45,6 +45,7 @@ export default function RegisterPage() {
   const configured = isSupabaseConfigured();
 
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [resendError, setResendError] = React.useState<string | null>(null);
   const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(null);
   const [resending, setResending] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
@@ -85,6 +86,19 @@ export default function RegisterPage() {
       return;
     }
 
+    // Supabase returns an empty identities array (with error=null and NO email sent)
+    // when an account with this email already exists.
+    if (
+      data.user &&
+      Array.isArray(data.user.identities) &&
+      data.user.identities.length === 0
+    ) {
+      setServerError(
+        "An account with this email already exists. Please Sign In instead (or use Continue with Google / Forgot Password)."
+      );
+      return;
+    }
+
     // If auto-confirm is enabled in Supabase, session is active immediately
     if (data.session) {
       await refreshAuth();
@@ -98,6 +112,7 @@ export default function RegisterPage() {
       return;
     }
 
+    setResendError(null);
     setSubmittedEmail(values.email.trim());
   };
 
@@ -106,6 +121,7 @@ export default function RegisterPage() {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
     setResending(true);
+    setResendError(null);
     try {
       const origin = window.location.origin;
       const { error } = await supabase.auth.resend({
@@ -116,11 +132,12 @@ export default function RegisterPage() {
         },
       });
       if (error) {
+        setResendError(error.message);
         toast({ title: error.message, tone: "error" });
       } else {
         toast({
           title: "Verification email resent",
-          description: `Check your inbox at ${submittedEmail}.`,
+          description: `Check your Inbox & Spam folder at ${submittedEmail}.`,
           tone: "success",
         });
       }
@@ -168,7 +185,16 @@ export default function RegisterPage() {
                   We sent a verification link to <strong>{submittedEmail}</strong>.
                   Confirm your email to continue to Business Onboarding.
                 </p>
+                <p className="pt-1 text-[11px] text-[var(--aurora-text-muted)]">
+                  Didn&apos;t receive it? Check <strong>Spam / Promotions</strong>, wait 60s, or sign in instantly with Google below.
+                </p>
               </div>
+              {resendError && (
+                <div className="flex items-start gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--aurora-danger)_40%,transparent)] bg-[color-mix(in_srgb,var(--aurora-danger)_14%,transparent)] p-3 text-left text-xs text-[var(--aurora-danger)]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{resendError}</span>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <GlassButton
                   type="button"
@@ -185,6 +211,13 @@ export default function RegisterPage() {
                     Back to Sign In
                   </GlassButton>
                 </Link>
+              </div>
+              <div className="pt-2">
+                <GoogleOAuthButton
+                  nextPath="/onboarding"
+                  label="Or Continue Instantly with Google"
+                  onError={(msg) => setResendError(msg)}
+                />
               </div>
             </div>
           ) : (
