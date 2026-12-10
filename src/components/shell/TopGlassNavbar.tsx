@@ -20,6 +20,7 @@ import { ALL_NAV_ITEMS } from "@/config/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
+import { canAccessRoute, hasPermission, type PermissionKey } from "@/lib/auth/rbac";
 import { THEME_LIST } from "@/lib/theme/themes";
 import { getDemoNotifications } from "@/data/demo/executive-dashboard";
 import { getProductsSampleForIndustry } from "@/data/demo/industry-profiles";
@@ -150,22 +151,46 @@ export function TopGlassNavbar() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const quickCreateActions = React.useMemo(() => {
+    const all: { label: string; href: string; perm: PermissionKey }[] = [
+      { label: "Quick POS Sale", href: "/sales?action=new", perm: "sales.write" },
+      { label: "Add Product", href: "/products?action=new", perm: "products.write" },
+      { label: "New Purchase Order", href: "/purchases?action=new", perm: "purchases.write" },
+      { label: "Record Expense", href: "/expenses?action=new", perm: "finance.write" },
+      { label: "Import & Duty Estimate", href: "/import-management", perm: "purchases.read" },
+    ];
+    if (!activeOrg) return all;
+    return all.filter((act) =>
+      hasPermission(activeOrg.roleKey, act.perm, activeOrg.customPermissions)
+    );
+  }, [activeOrg]);
+
   const filteredNav = React.useMemo(() => {
+    const base = activeOrg
+      ? ALL_NAV_ITEMS.filter((item) =>
+          canAccessRoute(
+            activeOrg.roleKey,
+            item.href,
+            activeOrg.customPermissions
+          )
+        )
+      : ALL_NAV_ITEMS;
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return ALL_NAV_ITEMS.slice(0, 6);
-    return ALL_NAV_ITEMS.filter(
+    if (!q) return base.slice(0, 6);
+    return base.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [activeOrg, searchQuery]);
 
   const osCommands = React.useMemo(() => {
-    const allCommands: {
+    const actionCommands: {
       id: string;
       label: string;
       subtitle: string;
       badge: string;
+      perm: PermissionKey;
       run: () => void;
     }[] = [
       {
@@ -173,6 +198,7 @@ export function TopGlassNavbar() {
         label: "Quick POS Sale",
         subtitle: "Open Sales Register & Quick POS checkout drawer",
         badge: "Action",
+        perm: "sales.write",
         run: () => router.push("/sales?action=new"),
       },
       {
@@ -180,6 +206,7 @@ export function TopGlassNavbar() {
         label: "Add New Product",
         subtitle: "Create a new catalog SKU with pricing & barcode",
         badge: "Action",
+        perm: "products.write",
         run: () => router.push("/products?action=new"),
       },
       {
@@ -187,6 +214,7 @@ export function TopGlassNavbar() {
         label: "New Purchase Order",
         subtitle: "Draft a supplier PO for inventory replenishment",
         badge: "Action",
+        perm: "purchases.write",
         run: () => router.push("/purchases?action=new"),
       },
       {
@@ -194,8 +222,24 @@ export function TopGlassNavbar() {
         label: "Record Expense",
         subtitle: "Log an operating cost with budget guard check",
         badge: "Action",
+        perm: "finance.write",
         run: () => router.push("/expenses?action=new"),
       },
+    ];
+    const allowedActions = activeOrg
+      ? actionCommands.filter((c) =>
+          hasPermission(activeOrg.roleKey, c.perm, activeOrg.customPermissions)
+        )
+      : actionCommands;
+
+    const allCommands: {
+      id: string;
+      label: string;
+      subtitle: string;
+      badge: string;
+      run: () => void;
+    }[] = [
+      ...allowedActions,
       ...THEME_LIST.map((t) => ({
         id: `cmd-theme-${t.id}`,
         label: `Switch Theme: ${t.name}`,
@@ -229,7 +273,7 @@ export function TopGlassNavbar() {
         c.subtitle.toLowerCase().includes(q) ||
         c.badge.toLowerCase().includes(q)
     );
-  }, [searchQuery, router, setThemeId, language, setLanguage, toast]);
+  }, [activeOrg, searchQuery, router, setThemeId, language, setLanguage, toast]);
 
   const previewRecordResults = React.useMemo(() => {
     if (activeOrg) return [];
@@ -369,47 +413,43 @@ export function TopGlassNavbar() {
               </span>
             </div>
 
-            {/* Quick-Create Capsule */}
-            <div className="relative shrink-0">
-              <GlassButton
-                variant="primary"
-                size="sm"
-                className="h-9 shrink-0 rounded-full px-2.5 text-[13px] font-semibold sm:px-3.5"
-                onClick={() => {
-                  setQuickCreateOpen((v) => !v);
-                  setThemeMenuOpen(false);
-                  setNotifOpen(false);
-                }}
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span className="hidden xl:inline">Quick Create</span>
-              </GlassButton>
+            {/* Quick-Create Capsule (hidden for read-only roles with 0 write actions) */}
+            {quickCreateActions.length > 0 && (
+              <div className="relative shrink-0">
+                <GlassButton
+                  variant="primary"
+                  size="sm"
+                  className="h-9 shrink-0 rounded-full px-2.5 text-[13px] font-semibold sm:px-3.5"
+                  onClick={() => {
+                    setQuickCreateOpen((v) => !v);
+                    setThemeMenuOpen(false);
+                    setNotifOpen(false);
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span className="hidden xl:inline">Quick Create</span>
+                </GlassButton>
 
-              {quickCreateOpen && (
-                <div className="aurora-glass-elevated absolute right-0 mt-2 w-60 rounded-[20px] p-2 z-40">
-                  <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--aurora-text-muted)]">
-                    Quick Create
+                {quickCreateOpen && (
+                  <div className="aurora-glass-elevated absolute right-0 mt-2 w-60 rounded-[20px] p-2 z-40">
+                    <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--aurora-text-muted)]">
+                      Quick Create
+                    </div>
+                    {quickCreateActions.map((act) => (
+                      <button
+                        key={act.label}
+                        type="button"
+                        onClick={() => handleQuickAction(act.label, act.href)}
+                        className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[var(--aurora-text-strong)] transition-colors hover:bg-[var(--aurora-glass-bg-subtle)]"
+                      >
+                        <span>{act.label}</span>
+                        <Plus className="h-3.5 w-3.5 text-[var(--aurora-accent)]" />
+                      </button>
+                    ))}
                   </div>
-                  {[
-                    { label: "Quick POS Sale", href: "/sales?action=new" },
-                    { label: "Add Product", href: "/products?action=new" },
-                    { label: "New Purchase Order", href: "/purchases?action=new" },
-                    { label: "Record Expense", href: "/expenses?action=new" },
-                    { label: "Import & Duty Estimate", href: "/import-management" },
-                  ].map((act) => (
-                    <button
-                      key={act.label}
-                      type="button"
-                      onClick={() => handleQuickAction(act.label, act.href)}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[var(--aurora-text-strong)] transition-colors hover:bg-[var(--aurora-glass-bg-subtle)]"
-                    >
-                      <span>{act.label}</span>
-                      <Plus className="h-3.5 w-3.5 text-[var(--aurora-accent)]" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             {/* Language Switcher Capsule */}
             <GlassButton

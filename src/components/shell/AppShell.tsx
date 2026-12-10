@@ -4,6 +4,7 @@ import * as React from "react";
 import { GlassSidebar } from "./GlassSidebar";
 import { TopGlassNavbar } from "./TopGlassNavbar";
 import { MobileBottomDock } from "./MobileBottomDock";
+import { RolePortalGuard } from "./RolePortalGuard";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -13,7 +14,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <GlassSidebar />
         <div className="min-w-0 flex-1">
           <TopGlassNavbar />
-          <main className="pb-24 lg:pb-10">{children}</main>
+          <main className="pb-24 lg:pb-10">
+            <RolePortalGuard>{children}</RolePortalGuard>
+          </main>
         </div>
       </div>
       <MobileBottomDock />

@@ -24,6 +24,7 @@ import { useWorkspace } from "@/context/WorkspaceContext";
 import { cn } from "@/lib/utils/cn";
 import { OrganizationSettingsPanel } from "@/components/settings/OrganizationSettingsPanel";
 import { BackupAndAuditPanel } from "@/components/settings/BackupAndAuditPanel";
+import { TeamManagementPanel } from "@/components/settings/TeamManagementPanel";
 import {
   GlassBadge,
   GlassButton,
@@ -71,6 +72,15 @@ const RBAC_MATRIX = [
     finance: true,
     inventory: false,
     sales: true,
+    approvals: true,
+    settings: false,
+  },
+  {
+    role: "Inventory Manager",
+    scope: "Multi-Vault Stock, POs & Freight",
+    finance: false,
+    inventory: true,
+    sales: false,
     approvals: true,
     settings: false,
   },
@@ -405,19 +415,22 @@ export default function SettingsPage() {
       )}
 
       {tab === "security" && (
-        <div className="grid gap-5 lg:grid-cols-3">
-          <GlassCard className="lg:col-span-2">
-            <GlassCardHeader>
-              <div>
-                <GlassCardTitle>Enterprise RBAC Permission Matrix</GlassCardTitle>
-                <GlassCardDescription>
-                  Server-enforced permissions backed by Supabase PostgreSQL Row-Level Security (RLS)
-                </GlassCardDescription>
-              </div>
-              <GlassBadge tone="success" dot>
-                6 Roles Active
-              </GlassBadge>
-            </GlassCardHeader>
+        <div className="space-y-5">
+          <TeamManagementPanel />
+
+          <div className="grid gap-5 lg:grid-cols-3">
+            <GlassCard className="lg:col-span-2">
+              <GlassCardHeader>
+                <div>
+                  <GlassCardTitle>Enterprise 7-Role RBAC Portal Matrix</GlassCardTitle>
+                  <GlassCardDescription>
+                    Owner &amp; Admin have full OS control; every other role logs into a dedicated portal scoped by PostgreSQL RLS
+                  </GlassCardDescription>
+                </div>
+                <GlassBadge tone="success" dot>
+                  7 Roles Active
+                </GlassBadge>
+              </GlassCardHeader>
             <GlassCardContent>
               <div className="overflow-x-auto rounded-2xl border border-white/10">
                 <table className="w-full text-left text-xs">
@@ -500,7 +513,7 @@ export default function SettingsPage() {
               ))}
 
               {!user && (
-                <Link href="/login" className="block pt-1">
+                <Link href="/auth/login" className="block pt-1">
                   <GlassButton variant="primary" size="sm" className="w-full">
                     <KeyRound className="h-3.5 w-3.5" />
                     Sign In to Manage Live Team
@@ -509,6 +522,7 @@ export default function SettingsPage() {
               )}
             </GlassCardContent>
           </GlassCard>
+          </div>
         </div>
       )}
 

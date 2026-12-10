@@ -123,4 +123,25 @@ export const memberRoleUpdateSchema = z.object({
     "salesperson",
     "viewer",
   ]),
+  status: z.enum(["active", "invited", "suspended"]).optional(),
+});
+
+export const memberProvisionSchema = z.object({
+  organizationId: z.string().uuid("Invalid organization ID."),
+  fullName: z.string().trim().min(2, "Full name must be at least 2 characters.").max(80),
+  email: z.string().trim().email("Enter a valid email address."),
+  roleKey: z.enum([
+    "admin",
+    "manager",
+    "accountant",
+    "inventory_manager",
+    "salesperson",
+    "viewer",
+  ]),
+  temporaryPassword: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .regex(/[A-Z]/, "Password needs at least 1 uppercase letter.")
+    .regex(/[0-9]/, "Password needs at least 1 number."),
+  sendEmail: z.boolean().optional().default(true),
 });

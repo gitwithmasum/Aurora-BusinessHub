@@ -14,6 +14,8 @@ export type AuditEventType =
   | "supplier.created"
   | "supplier.updated"
   | "member.permission_changed"
+  | "member.provisioned"
+  | "member.removed"
   | "storage.uploaded";
 
 export async function logActivity(

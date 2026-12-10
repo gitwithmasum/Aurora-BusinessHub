@@ -134,12 +134,136 @@ export const ROUTE_REQUIRED_PERMISSION: Record<string, PermissionKey> = {
   "/settings": "settings.manage",
 };
 
+export interface RolePortalMeta {
+  key: RoleKey;
+  label: string;
+  portalName: string;
+  scope: string;
+  isFullControl: boolean;
+  isReadOnly: boolean;
+  routes: string[];
+}
+
+const ALL_MODULE_ROUTES: string[] = Object.keys(ROUTE_REQUIRED_PERMISSION);
+
+export const ROLE_PORTALS: Record<RoleKey, RolePortalMeta> = {
+  owner: {
+    key: "owner",
+    label: "Owner",
+    portalName: "Owner Command Portal",
+    scope: "Full Organization, Billing & Team Control",
+    isFullControl: true,
+    isReadOnly: false,
+    routes: ALL_MODULE_ROUTES,
+  },
+  admin: {
+    key: "admin",
+    label: "Administrator",
+    portalName: "Admin Control Portal",
+    scope: "Full Operations, Modules & Team Governance",
+    isFullControl: true,
+    isReadOnly: false,
+    routes: ALL_MODULE_ROUTES,
+  },
+  manager: {
+    key: "manager",
+    label: "Manager",
+    portalName: "Operations Manager Portal",
+    scope: "Daily Operations, Supply, Sales & Approvals",
+    isFullControl: false,
+    isReadOnly: false,
+    routes: [
+      "/",
+      "/analytics",
+      "/inventory",
+      "/products",
+      "/categories-brands",
+      "/sales",
+      "/orders",
+      "/customers",
+      "/suppliers",
+      "/purchases",
+      "/import-management",
+      "/shipping-logistics",
+      "/finance",
+      "/marketing-ads",
+      "/reports",
+      "/ai-assistant",
+    ],
+  },
+  accountant: {
+    key: "accountant",
+    label: "Accountant",
+    portalName: "Finance & Audit Portal",
+    scope: "Treasury, P&L, Expenses, Tax & Ledgers",
+    isFullControl: false,
+    isReadOnly: false,
+    routes: [
+      "/",
+      "/analytics",
+      "/sales",
+      "/purchases",
+      "/suppliers",
+      "/finance",
+      "/expenses",
+      "/reports",
+      "/ai-assistant",
+    ],
+  },
+  inventory_manager: {
+    key: "inventory_manager",
+    label: "Inventory Manager",
+    portalName: "Warehouse & Supply Portal",
+    scope: "Multi-Vault Stock, Catalog, POs, Import & Freight",
+    isFullControl: false,
+    isReadOnly: false,
+    routes: [
+      "/",
+      "/inventory",
+      "/products",
+      "/categories-brands",
+      "/suppliers",
+      "/purchases",
+      "/import-management",
+      "/shipping-logistics",
+      "/reports",
+    ],
+  },
+  salesperson: {
+    key: "salesperson",
+    label: "Sales Staff",
+    portalName: "Sales & POS Portal",
+    scope: "Quick POS, Orders, Invoicing & Customer CRM",
+    isFullControl: false,
+    isReadOnly: false,
+    routes: ["/", "/sales", "/orders", "/customers", "/products", "/inventory"],
+  },
+  viewer: {
+    key: "viewer",
+    label: "Viewer",
+    portalName: "Executive Read-Only Portal",
+    scope: "Read-Only KPIs, Analytics & Audit Reports",
+    isFullControl: false,
+    isReadOnly: true,
+    routes: ["/", "/analytics", "/products", "/inventory", "/sales", "/reports"],
+  },
+};
+
+export const ASSIGNABLE_ROLES: RoleKey[] = [
+  "admin",
+  "manager",
+  "accountant",
+  "inventory_manager",
+  "salesperson",
+  "viewer",
+];
+
 export function hasPermission(
   role: RoleKey,
   permission: PermissionKey,
   customPermissions: string[] = []
 ): boolean {
-  if (role === "owner") return true;
+  if (role === "owner" || role === "admin") return true;
   if (customPermissions.includes(permission)) return true;
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }
@@ -149,7 +273,12 @@ export function canAccessRoute(
   pathname: string,
   customPermissions: string[] = []
 ): boolean {
-  const required = ROUTE_REQUIRED_PERMISSION[pathname];
+  if (role === "owner" || role === "admin") return true;
+  const clean = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const required = ROUTE_REQUIRED_PERMISSION[clean];
   if (!required) return true;
-  return hasPermission(role, required, customPermissions);
+  if (customPermissions.includes(required)) return true;
+  const portal = ROLE_PORTALS[role];
+  if (!portal) return false;
+  return portal.routes.includes(clean) && hasPermission(role, required, customPermissions);
 }

@@ -3,6 +3,7 @@ import { canAccessRoute, hasPermission } from "@/lib/auth/rbac";
 import {
   businessSettingsUpdateSchema,
   customAttributeCreateSchema,
+  memberProvisionSchema,
   onboardingOrgSchema,
   registerSchema,
 } from "@/lib/validators/part2";
@@ -38,6 +39,32 @@ describe("RBAC Roles & Permission Boundaries", () => {
     expect(hasPermission("salesperson", "customers.write")).toBe(true);
     expect(hasPermission("salesperson", "inventory.write")).toBe(false);
     expect(canAccessRoute("salesperson", "/finance")).toBe(false);
+    expect(canAccessRoute("salesperson", "/purchases")).toBe(false);
+    expect(canAccessRoute("salesperson", "/settings")).toBe(false);
+  });
+
+  it("enforces distinct portals per role while giving owner & admin full control", () => {
+    expect(canAccessRoute("owner", "/settings")).toBe(true);
+    expect(canAccessRoute("admin", "/settings")).toBe(true);
+    expect(canAccessRoute("admin", "/finance")).toBe(true);
+    expect(canAccessRoute("manager", "/settings")).toBe(false);
+    expect(canAccessRoute("accountant", "/finance")).toBe(true);
+    expect(canAccessRoute("accountant", "/expenses")).toBe(true);
+    expect(canAccessRoute("accountant", "/inventory")).toBe(false);
+    expect(canAccessRoute("inventory_manager", "/inventory")).toBe(true);
+    expect(canAccessRoute("inventory_manager", "/purchases")).toBe(true);
+    expect(canAccessRoute("inventory_manager", "/finance")).toBe(false);
+    expect(canAccessRoute("inventory_manager", "/sales")).toBe(false);
+
+    const validInvite = memberProvisionSchema.safeParse({
+      organizationId: "11111111-1111-4111-8111-111111111111",
+      fullName: "Nadia Rahman",
+      email: "finance@aurora.business",
+      roleKey: "accountant",
+      temporaryPassword: "Aurora@2026",
+      sendEmail: true,
+    });
+    expect(validInvite.success).toBe(true);
   });
 });
 

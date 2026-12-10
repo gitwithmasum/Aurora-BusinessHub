@@ -39,7 +39,7 @@ import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import { getInventorySampleForIndustry } from "@/data/demo/industry-profiles";
 import { getSalesCrmSampleForIndustry } from "@/data/demo/sales-crm-sample";
 import { getFinanceGrowthSampleForIndustry } from "@/data/demo/finance-growth-sample";
-import { ROLE_LABELS } from "@/lib/auth/rbac";
+import { canAccessRoute, ROLE_LABELS } from "@/lib/auth/rbac";
 import { cn } from "@/lib/utils/cn";
 import { AuroraBrandTitle, AuroraLogoMark } from "@/components/brand/AuroraLogo";
 import { CustomizeSidebarDialog } from "./CustomizeSidebarDialog";
@@ -182,6 +182,22 @@ function SidebarContent({
     activeWorkspace,
   } = useWorkspace();
   const [mounted, setMounted] = React.useState(false);
+
+  const portalNavGroups = React.useMemo(() => {
+    if (!activeOrg) return visibleNavGroups;
+    return visibleNavGroups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) =>
+          canAccessRoute(
+            activeOrg.roleKey,
+            item.href,
+            activeOrg.customPermissions
+          )
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [activeOrg, visibleNavGroups]);
 
   const liveBadges = React.useMemo<Record<string, { count: number; tone: "amber" | "sky" | "emerald" }>>(() => {
     const industry = resolveIndustryKey(activeOrg?.categorySlug, activeWorkspace.industryKey);
@@ -378,7 +394,7 @@ function SidebarContent({
             : "aurora-scrollbar-thin pb-4"
         )}
       >
-        {visibleNavGroups.map((group) => {
+        {portalNavGroups.map((group) => {
           const isOpen = openGroups[group.id] ?? true;
 
           return (
