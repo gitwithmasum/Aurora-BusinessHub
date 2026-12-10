@@ -17,11 +17,15 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://aurora-business-hub.vercel.app"),
   title: "Aurora BusinessHub",
   description:
     "Universal Glassmorphism Business Management, Multi-Warehouse Inventory, Omnichannel Commerce & AI Analytics Platform.",
   applicationName: "Aurora BusinessHub",
   manifest: "/manifest.webmanifest",
+  verification: {
+    google: "c-A2Ds3_W97VVHPKq-VJPidyD8pPx0neC-wbRdOuNJc",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
