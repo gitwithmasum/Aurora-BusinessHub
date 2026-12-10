@@ -188,7 +188,7 @@ export default function SettingsPage() {
               { key: "appearance", label: "Appearance & OS", icon: Palette },
               { key: "organization", label: "Organization", icon: Building2 },
               { key: "security", label: "Team & RBAC", icon: ShieldCheck },
-              { key: "data", label: "Backup & Audit", icon: Database },
+              { key: "data", label: "Backup & Restore", icon: Database },
             ].map((t) => {
               const Icon = t.icon;
               const active = tab === t.key;
