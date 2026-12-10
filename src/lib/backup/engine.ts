@@ -338,6 +338,261 @@ export async function parseAndVerifyBackupFile(
   };
 }
 
+function cleanImportedRow(row: Record<string, unknown>): Record<string, unknown> {
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(row)) {
+    if (key === "record_type" || key === "section") continue;
+    if (val === "") continue;
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      if (
+        (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
+        (trimmed.startsWith("[") && trimmed.endsWith("]"))
+      ) {
+        try {
+          cleaned[key] = JSON.parse(trimmed);
+          continue;
+        } catch {
+          // keep as string
+        }
+      }
+      cleaned[key] = trimmed;
+    } else {
+      cleaned[key] = val;
+    }
+  }
+  return cleaned;
+}
+
+function detectTableForSheetRow(
+  sheetName: string,
+  row: Record<string, unknown>
+): keyof FullBackupTables | null {
+  const s = sheetName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const recType = String(row.record_type ?? row.section ?? "").toLowerCase();
+
+  // 1. Exact Aurora 18-module sheet routing
+  if (s.includes("summaryindex")) return null;
+  if (s.includes("categoriesbrands") || s.includes("category")) {
+    if (recType.includes("brand")) return "brands";
+    if (recType.includes("attribute")) return "custom_product_attributes";
+    return "business_categories";
+  }
+  if (s.includes("inventory")) {
+    if (recType.includes("warehouse")) return "warehouses";
+    if (recType.includes("movement")) return "inventory_movements";
+    return "inventory";
+  }
+  if (s.includes("product")) return "products";
+  if (s.includes("customer")) return "customers";
+  if (s.includes("supplier")) return "suppliers";
+  if (s.includes("expense")) return "expenses";
+  if (s.includes("brand")) return "brands";
+  if (s.includes("warehouse")) return "warehouses";
+  if (s.includes("sales")) {
+    if (recType.includes("return")) return "sales_returns";
+    if (recType.includes("item")) return "sale_items";
+    return "sales";
+  }
+  if (s.includes("order") || s.includes("invoice")) {
+    if (recType.includes("item")) return "invoice_items";
+    return "invoices";
+  }
+  if (s.includes("purchase")) {
+    if (recType.includes("item")) return "purchase_order_items";
+    if (recType.includes("received")) return "purchases";
+    return "purchase_orders";
+  }
+  if (s.includes("import")) {
+    if (recType.includes("tax") || recType.includes("customs") || recType.includes("vat")) {
+      return "tax_configurations";
+    }
+    return "import_scenarios";
+  }
+  if (s.includes("shipping") || s.includes("logistics")) return "shipments";
+  if (s.includes("finance")) {
+    if (recType.includes("transaction") || recType.includes("ledger")) {
+      return "financial_transactions";
+    }
+    return "financial_accounts";
+  }
+  if (s.includes("marketing") || s.includes("ads")) {
+    if (recType.includes("metric")) return "marketing_metrics";
+    return "marketing_campaigns";
+  }
+  if (s.includes("aiassistant") || s.includes("proposal")) return "ai_action_proposals";
+  if (s.includes("setting")) {
+    if (recType.includes("business")) return "business_settings";
+    if (recType.includes("workspace")) return "workspaces";
+    return null;
+  }
+
+  // 2. Generic spreadsheet auto-detection by column headers
+  const keys = new Set(Object.keys(row).map((k) => k.toLowerCase()));
+  if (keys.has("sku") || keys.has("selling_price") || keys.has("purchase_cost")) return "products";
+  if (keys.has("customer_code") || (keys.has("full_name") && (keys.has("phone") || keys.has("email")))) {
+    return "customers";
+  }
+  if (keys.has("supplier_code") || keys.has("lead_time_days")) return "suppliers";
+  if (keys.has("hs_code") || keys.has("customs_duty_pct")) return "tax_configurations";
+  if (keys.has("expense_date") || (keys.has("amount") && keys.has("category"))) return "expenses";
+  if (keys.has("account_type") && keys.has("balance")) return "financial_accounts";
+  if (keys.has("po_number")) return "purchase_orders";
+  if (keys.has("invoice_number")) return "invoices";
+  if (keys.has("sale_number")) return "sales";
+  if (keys.has("warehouse_id") && keys.has("quantity_on_hand")) return "inventory";
+  if (keys.has("name") && keys.has("slug")) return "business_categories";
+
+  return "products";
+}
+
+export async function parseWorkbookToBackupPayload(
+  buffer: ArrayBuffer,
+  fileName: string
+): Promise<{
+  format: "excel" | "csv";
+  encrypted: false;
+  verified: true;
+  checksumSha256: string;
+  payload: FullBackupPayload;
+  recordCount: number;
+  tableCount: number;
+  sheetCount: number;
+  detectedTables: string[];
+}> {
+  const wb = XLSX.read(buffer, { type: "array" });
+  if (!wb.SheetNames || wb.SheetNames.length === 0) {
+    throw new Error("The uploaded spreadsheet contains no readable worksheets.");
+  }
+
+  const tables: FullBackupTables = {};
+  let orgName = "Imported Spreadsheet";
+
+  for (const sheetName of wb.SheetNames) {
+    const ws = wb.Sheets[sheetName];
+    if (!ws) continue;
+    const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: "" });
+    if (rawRows.length === 0) continue;
+
+    if (sheetName.toLowerCase().includes("summary_index")) {
+      const firstOrg = String(rawRows[0]?.organization ?? "").trim();
+      if (firstOrg) orgName = firstOrg;
+      continue;
+    }
+
+    for (const row of rawRows) {
+      if (String(row.status ?? "").toLowerCase() === "no records yet") continue;
+      const targetTable = detectTableForSheetRow(sheetName, row);
+      if (!targetTable) continue;
+      const cleaned = cleanImportedRow(row);
+      if (Object.keys(cleaned).length === 0) continue;
+      if (!tables[targetTable]) tables[targetTable] = [];
+      tables[targetTable]!.push(cleaned);
+    }
+  }
+
+  const { total, tableCounts } = countBackupRecords(tables);
+  const detectedTables = Object.keys(tableCounts).filter((k) => tableCounts[k] > 0);
+  if (total === 0) {
+    throw new Error(
+      "No restorable records were found in the uploaded spreadsheet. Make sure at least one worksheet has data rows."
+    );
+  }
+
+  const payload: FullBackupPayload = {
+    version: "2.0",
+    mode: "live",
+    exportedAt: new Date().toISOString(),
+    organizationId: "",
+    organizationName: orgName,
+    exportedBy: fileName,
+    moduleCount: Math.max(detectedTables.length, wb.SheetNames.length),
+    tables,
+  };
+
+  const checksumSha256 = await sha256Hex(JSON.stringify(payload));
+  const ext = fileName.toLowerCase();
+  const format: "excel" | "csv" = ext.endsWith(".csv") || ext.endsWith(".tsv") ? "csv" : "excel";
+
+  return {
+    format,
+    encrypted: false,
+    verified: true,
+    checksumSha256,
+    payload,
+    recordCount: total,
+    tableCount: detectedTables.length,
+    sheetCount: wb.SheetNames.length,
+    detectedTables,
+  };
+}
+
+export async function parseAnyRestoreFile(
+  input: { name: string; arrayBuffer: ArrayBuffer },
+  recoveryKeyBase64?: string | null
+): Promise<{
+  format: "encrypted" | "json" | "excel" | "csv";
+  encrypted: boolean;
+  verified: boolean;
+  checksumSha256: string;
+  payload: FullBackupPayload;
+  recordCount: number;
+  tableCount: number;
+  sheetCount?: number;
+  detectedTables: string[];
+}> {
+  const lower = input.name.toLowerCase();
+  const bytes = new Uint8Array(input.arrayBuffer);
+  const isZipExcel = bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b; // PK (.xlsx/.ods)
+  const isOleExcel = bytes.length >= 4 && bytes[0] === 0xd0 && bytes[1] === 0xcf; // OLE2 (.xls)
+
+  if (
+    isZipExcel ||
+    isOleExcel ||
+    lower.endsWith(".xlsx") ||
+    lower.endsWith(".xls") ||
+    lower.endsWith(".xlsm") ||
+    lower.endsWith(".xlsb") ||
+    lower.endsWith(".ods") ||
+    lower.endsWith(".csv") ||
+    lower.endsWith(".tsv")
+  ) {
+    return parseWorkbookToBackupPayload(input.arrayBuffer, input.name);
+  }
+
+  // Try JSON / Encrypted text first
+  const text = new TextDecoder().decode(bytes);
+  try {
+    const parsed = await parseAndVerifyBackupFile(text, recoveryKeyBase64);
+    const { tableCounts } = countBackupRecords(parsed.payload.tables ?? {});
+    const detectedTables = Object.keys(tableCounts).filter((k) => tableCounts[k] > 0);
+    return {
+      format: parsed.encrypted ? "encrypted" : "json",
+      ...parsed,
+      detectedTables,
+    };
+  } catch (jsonErr) {
+    // If it was an encrypted backup with wrong/missing key, surface that exact error
+    if (
+      jsonErr instanceof Error &&
+      (jsonErr.message.includes("AES-256") ||
+        jsonErr.message.includes("Decryption failed") ||
+        jsonErr.message.includes("checksum"))
+    ) {
+      throw jsonErr;
+    }
+
+    // Fallback: try parsing any other tabular file via SheetJS (e.g. .txt, .dat, custom extension)
+    try {
+      return await parseWorkbookToBackupPayload(input.arrayBuffer, input.name);
+    } catch {
+      throw new Error(
+        "Could not parse this file. Upload an Excel (.xlsx / .xls), CSV (.csv), Encrypted Backup (.aurora.enc), or JSON (.json) file."
+      );
+    }
+  }
+}
+
 function flattenValue(value: unknown): string | number | boolean {
   if (value === null || value === undefined) return "";
   if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {

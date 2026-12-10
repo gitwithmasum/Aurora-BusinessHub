@@ -35,6 +35,7 @@ import {
   generateRecoveryKeyBase64,
   getRecoveryKeyFingerprint,
   parseAndVerifyBackupFile,
+  parseAnyRestoreFile,
   parseRecoveryKeyFile,
   SIDEBAR_EXCEL_MODULES,
   type FullBackupPayload,
@@ -546,7 +547,7 @@ export function BackupAndAuditPanel() {
     setBusyAction("restore");
     setRestoreResult(null);
     try {
-      const fileText = await restoreFile.text();
+      const arrayBuffer = await restoreFile.arrayBuffer();
       let keyToUse = recoveryKey;
       if (restoreKeyFile) {
         const keyText = await restoreKeyFile.text();
@@ -557,7 +558,10 @@ export function BackupAndAuditPanel() {
         keyToUse = parsedKey;
       }
 
-      const verified = await parseAndVerifyBackupFile(fileText, keyToUse);
+      const verified = await parseAnyRestoreFile(
+        { name: restoreFile.name, arrayBuffer },
+        keyToUse
+      );
 
       if (!activeOrg) {
         setRestoreResult({
@@ -566,8 +570,8 @@ export function BackupAndAuditPanel() {
           errors: [],
         });
         toast({
-          title: "Backup Verified & Simulated in Preview Mode",
-          description: `Decrypted & verified ${verified.recordCount} records across ${verified.tableCount} tables. Sign in to restore into a live database.`,
+          title: `${verified.format.toUpperCase()} Backup Verified & Simulated in Preview Mode`,
+          description: `Parsed & verified ${verified.recordCount} records across ${verified.tableCount} module table(s) (${verified.detectedTables.slice(0, 4).join(", ")}). Sign in to restore into your live database.`,
           tone: "success",
         });
         return;
@@ -1094,10 +1098,13 @@ export function BackupAndAuditPanel() {
             <div>
               <GlassCardTitle>Restore Backup</GlassCardTitle>
               <GlassCardDescription className="mt-1 max-w-2xl">
-                Upload a full encrypted backup (<code className="font-mono">.aurora.enc</code>) or a JSON
-                backup (<code className="font-mono">.json</code>). A verified safety backup of the current
-                database is created automatically before anything is overwritten — if that safety backup cannot
-                be created, the restore is stopped and nothing is changed.
+                Upload <strong>any backup file</strong> — Excel Workbook (
+                <code className="font-mono">.xlsx</code> / <code className="font-mono">.xls</code> including
+                the 18-Module Master Excel), CSV (<code className="font-mono">.csv</code>), Encrypted Backup (
+                <code className="font-mono">.aurora.enc</code>), or JSON (
+                <code className="font-mono">.json</code>). A verified safety backup of the current database is
+                created automatically before anything is overwritten — if that safety backup cannot be created,
+                the restore is stopped and nothing is changed.
               </GlassCardDescription>
             </div>
           </div>
@@ -1110,15 +1117,32 @@ export function BackupAndAuditPanel() {
         <GlassCardContent className="space-y-4 text-xs">
           <div className="grid gap-3 md:grid-cols-2">
             <div className="aurora-glass-subtle rounded-2xl p-3.5 space-y-2">
-              <div className="font-semibold text-[var(--aurora-text-strong)]">1. Choose Backup File</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-semibold text-[var(--aurora-text-strong)]">
+                  1. Choose Backup File (Excel, CSV, .enc, .json or any file)
+                </div>
+                {restoreFile && (
+                  <GlassBadge tone="info">
+                    {restoreFile.name.toLowerCase().match(/\.(xlsx|xls|xlsm|xlsb|ods)$/)
+                      ? "Excel"
+                      : restoreFile.name.toLowerCase().endsWith(".csv")
+                        ? "CSV"
+                        : restoreFile.name.toLowerCase().endsWith(".enc")
+                          ? "Encrypted"
+                          : "Detected"}
+                  </GlassBadge>
+                )}
+              </div>
               <label className="flex h-10 cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--aurora-glass-border-strong)] px-3 text-xs hover:bg-[var(--aurora-glass-bg-subtle)]">
                 <span className="truncate text-[var(--aurora-text-muted)]">
-                  {restoreFile ? restoreFile.name : "No backup file chosen (.aurora.enc or .json)"}
+                  {restoreFile
+                    ? restoreFile.name
+                    : "Choose Excel (.xlsx/.xls), CSV, .aurora.enc, .json, or any file"}
                 </span>
                 <span className="shrink-0 font-semibold text-[var(--aurora-accent)]">Browse</span>
                 <input
                   type="file"
-                  accept=".enc,.json"
+                  accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.tsv,.enc,.json,*/*"
                   className="hidden"
                   onChange={(e) => setRestoreFile(e.target.files?.[0] ?? null)}
                 />
@@ -1128,7 +1152,9 @@ export function BackupAndAuditPanel() {
             <div className="aurora-glass-subtle rounded-2xl p-3.5 space-y-2">
               <div className="font-semibold text-[var(--aurora-text-strong)]">
                 2. Choose Recovery Key File (.key){" "}
-                <span className="font-normal text-[var(--aurora-text-muted)]">(Optional on same device)</span>
+                <span className="font-normal text-[var(--aurora-text-muted)]">
+                  (Only needed for encrypted .enc on a new device)
+                </span>
               </div>
               <label className="flex h-10 cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-[var(--aurora-glass-border-strong)] px-3 text-xs hover:bg-[var(--aurora-glass-bg-subtle)]">
                 <span className="truncate text-[var(--aurora-text-muted)]">

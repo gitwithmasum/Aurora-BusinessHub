@@ -296,26 +296,68 @@ export async function POST(request: Request) {
       );
     }
 
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const restoredCounts: Record<string, number> = {};
     const errors: string[] = [];
+
+    // Resolve default category for Excel/CSV product rows that omit category_id
+    const { data: defaultCatRows } = await auth.supabase
+      .from("business_categories")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .limit(1);
+    const defaultCategoryId = defaultCatRows?.[0]?.id ?? null;
 
     for (const table of RESTORABLE_TABLES) {
       const rawRows = incomingTables[table];
       if (!Array.isArray(rawRows) || rawRows.length === 0) continue;
 
-      const scopedRows = rawRows.map((row) => ({
-        ...row,
-        organization_id: organizationId,
-      }));
+      const withUuid: Record<string, unknown>[] = [];
+      const withoutUuid: Record<string, unknown>[] = [];
 
-      const { error } = await auth.supabase
-        .from(table)
-        .upsert(scopedRows, { onConflict: "id", ignoreDuplicates: false });
+      for (const row of rawRows) {
+        const clean: Record<string, unknown> = { ...row, organization_id: organizationId };
+        delete clean.record_type;
+        delete clean.section;
 
-      if (error) {
-        errors.push(`${table}: ${error.message}`);
-      } else {
-        restoredCounts[table] = scopedRows.length;
+        if (table === "products" && !clean.category_id && defaultCategoryId) {
+          clean.category_id = defaultCategoryId;
+        }
+
+        const rawId = typeof clean.id === "string" ? clean.id.trim() : "";
+        if (UUID_RE.test(rawId)) {
+          clean.id = rawId;
+          withUuid.push(clean);
+        } else {
+          delete clean.id;
+          withoutUuid.push(clean);
+        }
+      }
+
+      let restoredForTable = 0;
+
+      if (withUuid.length > 0) {
+        const { error } = await auth.supabase
+          .from(table)
+          .upsert(withUuid, { onConflict: "id", ignoreDuplicates: false });
+        if (error) {
+          errors.push(`${table} (upsert): ${error.message}`);
+        } else {
+          restoredForTable += withUuid.length;
+        }
+      }
+
+      if (withoutUuid.length > 0) {
+        const { error } = await auth.supabase.from(table).insert(withoutUuid);
+        if (error) {
+          errors.push(`${table} (insert): ${error.message}`);
+        } else {
+          restoredForTable += withoutUuid.length;
+        }
+      }
+
+      if (restoredForTable > 0) {
+        restoredCounts[table] = restoredForTable;
       }
     }
 
