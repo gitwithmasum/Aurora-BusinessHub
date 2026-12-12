@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   ArrowDownLeft,
@@ -43,10 +44,23 @@ import {
 } from "@/lib/finance/calculations";
 import { exportDocumentPdf, exportRowsToExcel } from "@/lib/operations/exports";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
-import {
-  AccountantPortalSuite,
-  type AccountantSuiteTab,
-} from "@/components/finance/AccountantPortalSuite";
+import type { AccountantSuiteTab } from "@/components/finance/AccountantPortalSuite";
+
+const AccountantPortalSuite = dynamic(
+  () =>
+    import("@/components/finance/AccountantPortalSuite").then(
+      (mod) => mod.AccountantPortalSuite
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="aurora-fade-slide grid gap-4 lg:grid-cols-2" aria-busy="true">
+        <div className="aurora-glass h-56 animate-pulse rounded-[22px]" />
+        <div className="aurora-glass h-56 animate-pulse rounded-[22px]" />
+      </div>
+    ),
+  }
+);
 import {
   DataTable,
   Drawer,
@@ -128,26 +142,57 @@ function FinanceWorkspace() {
 
   const [sampleMode, setSampleMode] = React.useState(!activeOrg);
   const [tab, setTab] = React.useState<FinanceTab>("overview");
+  const [isTabPending, startTabTransition] = React.useTransition();
   const [periodMode, setPeriodMode] = React.useState<PeriodMode>("monthly");
   const [taxReservePct, setTaxReservePct] = React.useState(15);
 
+  const selectTab = React.useCallback((nextTab: FinanceTab) => {
+    startTabTransition(() => {
+      setTab(nextTab);
+    });
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextTab === "overview") url.searchParams.delete("tab");
+      else url.searchParams.set("tab", nextTab);
+      window.history.replaceState({}, "", url.toString());
+    }
+  }, []);
+
   React.useEffect(() => {
     if (typeof window === "undefined") return;
-    const qp = new URLSearchParams(window.location.search).get("tab");
     const valid: FinanceTab[] = [
       "overview",
       "pnl",
       "cashflow",
-      "breakeven",
       "ar_ap",
       "ledger_vat",
       "reconciliation",
       "audit_close",
+      "breakeven",
     ];
-    if (qp && valid.includes(qp as FinanceTab)) {
-      setTab(qp as FinanceTab);
-    }
-  }, []);
+    const syncFromUrl = () => {
+      const qp = new URLSearchParams(window.location.search).get("tab");
+      if (qp && valid.includes(qp as FinanceTab)) {
+        setTab(qp as FinanceTab);
+      }
+    };
+    syncFromUrl();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < valid.length) {
+        e.preventDefault();
+        selectTab(valid[idx]);
+      }
+    };
+    window.addEventListener("popstate", syncFromUrl);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [selectTab]);
 
   const [loading, setLoading] = React.useState(true);
   const [pnl, setPnl] = React.useState<PnlResult>(industrySample.pnl);
@@ -685,12 +730,13 @@ function FinanceWorkspace() {
                   <button
                     key={t.key}
                     type="button"
-                    onClick={() => setTab(t.key as FinanceTab)}
-                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                    onClick={() => selectTab(t.key as FinanceTab)}
+                    aria-pressed={active}
+                    className={`inline-flex shrink-0 cursor-pointer whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ${
                       active
-                        ? "bg-white text-slate-950 shadow-sm"
-                        : "text-slate-300 hover:bg-white/[0.06] hover:text-white"
-                    }`}
+                        ? "bg-white text-slate-950 shadow-sm scale-[1.01]"
+                        : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
+                    } ${isTabPending ? "opacity-80" : ""}`}
                   >
                     <Icon className="h-3.5 w-3.5" />
                     {t.label}

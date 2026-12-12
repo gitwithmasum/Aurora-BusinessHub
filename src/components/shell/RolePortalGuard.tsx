@@ -136,16 +136,16 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
           <div className="flex flex-wrap items-center gap-1.5">
             {activeOrg.roleKey === "accountant" && (
               <>
-                <Link href="/finance?tab=ar_ap">
+                <Link href="/finance?tab=ar_ap" prefetch className="transition-transform hover:scale-[1.03]">
                   <GlassBadge tone="neutral">AR/AP Aging</GlassBadge>
                 </Link>
-                <Link href="/finance?tab=ledger_vat">
+                <Link href="/finance?tab=ledger_vat" prefetch className="transition-transform hover:scale-[1.03]">
                   <GlassBadge tone="neutral">Trial Balance &amp; VAT</GlassBadge>
                 </Link>
-                <Link href="/finance?tab=reconciliation">
+                <Link href="/finance?tab=reconciliation" prefetch className="transition-transform hover:scale-[1.03]">
                   <GlassBadge tone="neutral">Reconcile</GlassBadge>
                 </Link>
-                <Link href="/finance?tab=audit_close">
+                <Link href="/finance?tab=audit_close" prefetch className="transition-transform hover:scale-[1.03]">
                   <GlassBadge tone="accent">Audit &amp; Close</GlassBadge>
                 </Link>
               </>
@@ -156,7 +156,9 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
-      {children}
+      <div key={pathname} className="aurora-fade-slide">
+        {children}
+      </div>
     </>
   );
 }

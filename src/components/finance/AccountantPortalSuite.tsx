@@ -129,7 +129,7 @@ const PREVIEW_AUDIT_EVENTS: AuditLogLite[] = [
   },
 ];
 
-export function AccountantPortalSuite({
+export const AccountantPortalSuite = React.memo(function AccountantPortalSuite({
   activeTab,
   sampleMode,
   industryKey,
@@ -1358,4 +1358,4 @@ export function AccountantPortalSuite({
       </div>
     </div>
   );
-}
+});
