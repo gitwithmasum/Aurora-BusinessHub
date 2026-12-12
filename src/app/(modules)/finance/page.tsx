@@ -6,10 +6,13 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BarChart3,
+  ClipboardCheck,
   Download,
   FileSpreadsheet,
+  History,
   Landmark,
   Plus,
+  Receipt,
   Scale,
   ShieldCheck,
   TrendingUp,
@@ -40,6 +43,10 @@ import {
 } from "@/lib/finance/calculations";
 import { exportDocumentPdf, exportRowsToExcel } from "@/lib/operations/exports";
 import { BackendConnectionGuard } from "@/components/operations/BackendConnectionGuard";
+import {
+  AccountantPortalSuite,
+  type AccountantSuiteTab,
+} from "@/components/finance/AccountantPortalSuite";
 import {
   DataTable,
   Drawer,
@@ -77,7 +84,12 @@ interface CashTxRow {
   description: string;
 }
 
-type FinanceTab = "overview" | "pnl" | "cashflow" | "breakeven";
+type FinanceTab =
+  | "overview"
+  | "pnl"
+  | "cashflow"
+  | "breakeven"
+  | AccountantSuiteTab;
 type PeriodMode = "monthly" | "quarterly" | "annual" | "all";
 
 function formatUtcDate(dateStr: string): string {
@@ -118,6 +130,24 @@ function FinanceWorkspace() {
   const [tab, setTab] = React.useState<FinanceTab>("overview");
   const [periodMode, setPeriodMode] = React.useState<PeriodMode>("monthly");
   const [taxReservePct, setTaxReservePct] = React.useState(15);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const qp = new URLSearchParams(window.location.search).get("tab");
+    const valid: FinanceTab[] = [
+      "overview",
+      "pnl",
+      "cashflow",
+      "breakeven",
+      "ar_ap",
+      "ledger_vat",
+      "reconciliation",
+      "audit_close",
+    ];
+    if (qp && valid.includes(qp as FinanceTab)) {
+      setTab(qp as FinanceTab);
+    }
+  }, []);
 
   const [loading, setLoading] = React.useState(true);
   const [pnl, setPnl] = React.useState<PnlResult>(industrySample.pnl);
@@ -643,7 +673,11 @@ function FinanceWorkspace() {
                 { key: "overview", label: "Treasury & Overview", icon: Wallet },
                 { key: "pnl", label: "P&L Statement", icon: BarChart3 },
                 { key: "cashflow", label: "Cash Flow Ledger", icon: Landmark },
-                { key: "breakeven", label: "Break-Even & What-If", icon: Scale },
+                { key: "ar_ap", label: "AR / AP Aging", icon: Receipt },
+                { key: "ledger_vat", label: "Trial Balance & VAT", icon: Scale },
+                { key: "reconciliation", label: "Reconciliation", icon: ClipboardCheck },
+                { key: "audit_close", label: "Audit & Close", icon: History },
+                { key: "breakeven", label: "Break-Even", icon: TrendingUp },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = tab === t.key;
@@ -944,6 +978,46 @@ function FinanceWorkspace() {
             />
           </GlassCard>
         </div>
+      ) : tab === "ar_ap" ||
+        tab === "ledger_vat" ||
+        tab === "reconciliation" ||
+        tab === "audit_close" ? (
+        <AccountantPortalSuite
+          activeTab={tab}
+          sampleMode={sampleMode}
+          industryKey={industryKey}
+          currency={activeCurrency}
+          organizationName={activeOrg?.organizationName || activeWorkspace.name}
+          pnl={viewPnl}
+          cashFlow={cashFlow}
+          accounts={accounts}
+          transactions={transactions}
+          taxReservePct={taxReservePct}
+          onQuickSettle={(item) => {
+            const newTx: CashTxRow = {
+              id: `settle-${item.id}-${Date.now()}`,
+              account_id: accounts[0]?.id ?? null,
+              direction: item.side === "receivable" ? "inflow" : "outflow",
+              category: item.side === "receivable" ? "customer_payment" : "supplier_payment",
+              amount: item.balanceDue,
+              tx_date: new Date().toISOString().slice(0, 10),
+              payment_method: "bank",
+              description: `${item.side === "receivable" ? "AR Settlement" : "AP Payout"} · ${item.reference} (${item.partyName})`,
+            };
+            setTransactions((prev) => [newTx, ...prev]);
+            setCashFlow((prev) => {
+              const inflowDelta = item.side === "receivable" ? item.balanceDue : 0;
+              const outflowDelta = item.side === "payable" ? item.balanceDue : 0;
+              return {
+                ...prev,
+                totalInflows: prev.totalInflows + inflowDelta,
+                totalOutflows: prev.totalOutflows + outflowDelta,
+                netCashMovement: prev.netCashMovement + inflowDelta - outflowDelta,
+                closingCashBalance: prev.closingCashBalance + inflowDelta - outflowDelta,
+              };
+            });
+          }}
+        />
       ) : (
         <div className="grid gap-5 lg:grid-cols-3">
           <GlassCard className="lg:col-span-2">

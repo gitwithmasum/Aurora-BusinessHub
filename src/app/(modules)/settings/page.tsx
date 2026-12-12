@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils/cn";
 import { OrganizationSettingsPanel } from "@/components/settings/OrganizationSettingsPanel";
 import { BackupAndAuditPanel } from "@/components/settings/BackupAndAuditPanel";
 import { TeamManagementPanel } from "@/components/settings/TeamManagementPanel";
+import { AdminFinanceGovernanceCard } from "@/components/settings/AdminFinanceGovernanceCard";
 import {
   GlassBadge,
   GlassButton,
@@ -416,6 +417,7 @@ export default function SettingsPage() {
 
       {tab === "security" && (
         <div className="space-y-5">
+          <AdminFinanceGovernanceCard />
           <TeamManagementPanel />
 
           <div className="grid gap-5 lg:grid-cols-3">
