@@ -3,7 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ClipboardCheck, Lock, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardCheck,
+  KeyRound,
+  Lock,
+  MessageSquare,
+  ShieldCheck,
+} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { ALL_NAV_ITEMS } from "@/config/navigation";
 import { canAccessRoute, ROLE_PORTALS } from "@/lib/auth/rbac";
@@ -12,22 +19,39 @@ import {
   readMonthEndClose,
   type MonthEndCloseRecord,
 } from "@/lib/finance/accounting-suite";
-import { GlassBadge, GlassButton } from "@/components/ui";
+import {
+  readViewerGovernance,
+  VIEWER_GOVERNANCE_EVENT,
+  writeViewerGovernance,
+  type ViewerGovernanceState,
+} from "@/lib/viewer/governance";
+import { ViewerPortalBar, ViewerReadOnlyShield } from "@/components/viewer/ViewerPortalBar";
+import { GlassBadge, GlassButton, useToast } from "@/components/ui";
 
 export function RolePortalGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { activeOrg } = useAuth();
+  const { activeOrg, user } = useAuth();
+  const { toast } = useToast();
   const [closeState, setCloseState] = React.useState<MonthEndCloseRecord | null>(null);
+  const [viewerGov, setViewerGov] = React.useState<ViewerGovernanceState | null>(null);
+  const [accessRequestedPath, setAccessRequestedPath] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (!activeOrg) {
       setCloseState(null);
+      setViewerGov(null);
       return;
     }
-    const sync = () => setCloseState(readMonthEndClose(activeOrg.organizationId));
-    sync();
-    window.addEventListener(MONTH_END_CLOSE_EVENT, sync);
-    return () => window.removeEventListener(MONTH_END_CLOSE_EVENT, sync);
+    const syncClose = () => setCloseState(readMonthEndClose(activeOrg.organizationId));
+    const syncViewer = () => setViewerGov(readViewerGovernance(activeOrg.organizationId));
+    syncClose();
+    syncViewer();
+    window.addEventListener(MONTH_END_CLOSE_EVENT, syncClose);
+    window.addEventListener(VIEWER_GOVERNANCE_EVENT, syncViewer);
+    return () => {
+      window.removeEventListener(MONTH_END_CLOSE_EVENT, syncClose);
+      window.removeEventListener(VIEWER_GOVERNANCE_EVENT, syncViewer);
+    };
   }, [activeOrg]);
 
   if (!activeOrg) {
@@ -41,13 +65,38 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
     activeOrg.customPermissions
   );
 
+  const handleRequestAccess = () => {
+    const current = readViewerGovernance(activeOrg.organizationId);
+    const next: ViewerGovernanceState = {
+      ...current,
+      accessRequests: [
+        {
+          id: `vreq-${Date.now()}`,
+          requesterEmail: user?.email || portal.label,
+          requestedRoute: pathname || "/",
+          reason: `Requested access to ${pathname} from ${portal.portalName}.`,
+          createdAt: new Date().toISOString(),
+          status: "pending" as const,
+        },
+        ...current.accessRequests,
+      ].slice(0, 20),
+    };
+    writeViewerGovernance(activeOrg.organizationId, next);
+    setAccessRequestedPath(pathname);
+    toast({
+      title: "Access Request Sent to Owner & Admin Portal",
+      description: `Your request for ${pathname} is now queued in Admin Governance.`,
+      tone: "success",
+    });
+  };
+
   if (!allowed) {
     const portalNavItems = ALL_NAV_ITEMS.filter((item) =>
       canAccessRoute(activeOrg.roleKey, item.href, activeOrg.customPermissions)
     );
 
     return (
-      <div className="mx-auto max-w-2xl py-10">
+      <div className="mx-auto max-w-2xl py-10 aurora-fade-slide">
         <div className="aurora-glass-elevated rounded-[28px] p-6 sm:p-8 text-center space-y-5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-500/15 text-amber-300">
             <Lock className="h-6 w-6" />
@@ -87,39 +136,85 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
             <Link href="/">
               <GlassButton size="sm" variant="primary">
                 Return to My Portal Home
               </GlassButton>
             </Link>
+            <GlassButton
+              size="sm"
+              variant="secondary"
+              disabled={accessRequestedPath === pathname}
+              onClick={handleRequestAccess}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              {accessRequestedPath === pathname
+                ? "Access Request Sent"
+                : "Request Access from Admin"}
+            </GlassButton>
           </div>
         </div>
       </div>
     );
   }
 
+  const openViewerNotes = viewerGov?.notes.filter((n) => n.status === "open").length ?? 0;
+  const pendingViewerReqs =
+    viewerGov?.accessRequests.filter((r) => r.status === "pending").length ?? 0;
+  const isViewer = activeOrg.roleKey === "viewer";
+
   return (
     <>
-      {portal.isFullControl && closeState?.status === "pending_admin_signoff" && (
-        <div className="aurora-glass-subtle mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2 text-xs">
-          <div className="flex items-center gap-2">
-            <ClipboardCheck className="h-3.5 w-3.5 text-amber-300" />
-            <span className="font-semibold text-[var(--aurora-text-strong)]">
-              Accountant submitted Month-End Close ({closeState.periodLabel})
-            </span>
-            <span className="hidden text-[var(--aurora-text-muted)] sm:inline">
-              · Awaiting Owner / Admin sign-off &amp; period lock
-            </span>
+      {/* Admin / Owner Governance Alerts from Accountant & Viewer Portals */}
+      {portal.isFullControl &&
+        (closeState?.status === "pending_admin_signoff" ||
+          openViewerNotes > 0 ||
+          pendingViewerReqs > 0) && (
+          <div className="mb-4 flex flex-col gap-2">
+            {closeState?.status === "pending_admin_signoff" && (
+              <div className="aurora-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck className="h-3.5 w-3.5 text-amber-300" />
+                  <span className="font-semibold text-[var(--aurora-text-strong)]">
+                    Accountant submitted Month-End Close ({closeState.periodLabel})
+                  </span>
+                  <span className="hidden text-[var(--aurora-text-muted)] sm:inline">
+                    · Awaiting Owner / Admin sign-off &amp; period lock
+                  </span>
+                </div>
+                <Link href="/finance?tab=audit_close" prefetch>
+                  <GlassButton size="sm" variant="primary">
+                    Review &amp; Lock
+                    <ArrowRight className="h-3 w-3" />
+                  </GlassButton>
+                </Link>
+              </div>
+            )}
+
+            {(openViewerNotes > 0 || pendingViewerReqs > 0) && (
+              <div className="aurora-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-400/30 bg-violet-500/10 px-3.5 py-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="h-3.5 w-3.5 text-violet-300" />
+                  <span className="font-semibold text-[var(--aurora-text-strong)]">
+                    Viewer Portal Activity:
+                  </span>
+                  <span className="text-[var(--aurora-text-muted)]">
+                    {openViewerNotes > 0 ? `${openViewerNotes} executive note(s)` : ""}
+                    {openViewerNotes > 0 && pendingViewerReqs > 0 ? " · " : ""}
+                    {pendingViewerReqs > 0 ? `${pendingViewerReqs} access request(s)` : ""}
+                  </span>
+                </div>
+                <Link href="/settings?tab=security" prefetch>
+                  <GlassButton size="sm" variant="secondary">
+                    Review in Admin Portal
+                    <ArrowRight className="h-3 w-3" />
+                  </GlassButton>
+                </Link>
+              </div>
+            )}
           </div>
-          <Link href="/finance?tab=audit_close">
-            <GlassButton size="sm" variant="primary">
-              Review &amp; Lock
-              <ArrowRight className="h-3 w-3" />
-            </GlassButton>
-          </Link>
-        </div>
-      )}
+        )}
 
       {!portal.isFullControl && (
         <div className="aurora-glass-subtle mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-xs">
@@ -136,29 +231,51 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
           <div className="flex flex-wrap items-center gap-1.5">
             {activeOrg.roleKey === "accountant" && (
               <>
-                <Link href="/finance?tab=ar_ap" prefetch className="transition-transform hover:scale-[1.03]">
+                <Link
+                  href="/finance?tab=ar_ap"
+                  prefetch
+                  className="transition-transform hover:scale-[1.03]"
+                >
                   <GlassBadge tone="neutral">AR/AP Aging</GlassBadge>
                 </Link>
-                <Link href="/finance?tab=ledger_vat" prefetch className="transition-transform hover:scale-[1.03]">
+                <Link
+                  href="/finance?tab=ledger_vat"
+                  prefetch
+                  className="transition-transform hover:scale-[1.03]"
+                >
                   <GlassBadge tone="neutral">Trial Balance &amp; VAT</GlassBadge>
                 </Link>
-                <Link href="/finance?tab=reconciliation" prefetch className="transition-transform hover:scale-[1.03]">
+                <Link
+                  href="/finance?tab=reconciliation"
+                  prefetch
+                  className="transition-transform hover:scale-[1.03]"
+                >
                   <GlassBadge tone="neutral">Reconcile</GlassBadge>
                 </Link>
-                <Link href="/finance?tab=audit_close" prefetch className="transition-transform hover:scale-[1.03]">
+                <Link
+                  href="/finance?tab=audit_close"
+                  prefetch
+                  className="transition-transform hover:scale-[1.03]"
+                >
                   <GlassBadge tone="accent">Audit &amp; Close</GlassBadge>
                 </Link>
               </>
             )}
+
+            {isViewer && <ViewerPortalBar />}
+
             <GlassBadge tone={portal.isReadOnly ? "warning" : "info"} dot>
               {portal.isReadOnly ? "Read-Only Role" : `${portal.routes.length} Portal Modules`}
             </GlassBadge>
           </div>
         </div>
       )}
-      <div key={pathname} className="aurora-fade-slide">
-        {children}
-      </div>
+
+      <ViewerReadOnlyShield enabled={isViewer}>
+        <div key={pathname} className="aurora-fade-slide">
+          {children}
+        </div>
+      </ViewerReadOnlyShield>
     </>
   );
 }

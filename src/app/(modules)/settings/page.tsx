@@ -26,6 +26,7 @@ import { OrganizationSettingsPanel } from "@/components/settings/OrganizationSet
 import { BackupAndAuditPanel } from "@/components/settings/BackupAndAuditPanel";
 import { TeamManagementPanel } from "@/components/settings/TeamManagementPanel";
 import { AdminFinanceGovernanceCard } from "@/components/settings/AdminFinanceGovernanceCard";
+import { AdminViewerGovernanceCard } from "@/components/settings/AdminViewerGovernanceCard";
 import {
   GlassBadge,
   GlassButton,
@@ -143,6 +144,14 @@ export default function SettingsPage() {
   const { toast } = useToast();
 
   const [tab, setTab] = React.useState<SettingsTab>("appearance");
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const qp = new URLSearchParams(window.location.search).get("tab");
+    if (qp === "appearance" || qp === "organization" || qp === "security" || qp === "data") {
+      setTab(qp);
+    }
+  }, []);
 
   return (
     <div className="space-y-5">
@@ -418,6 +427,7 @@ export default function SettingsPage() {
       {tab === "security" && (
         <div className="space-y-5">
           <AdminFinanceGovernanceCard />
+          <AdminViewerGovernanceCard />
           <TeamManagementPanel />
 
           <div className="grid gap-5 lg:grid-cols-3">
