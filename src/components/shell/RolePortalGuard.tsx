@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,6 +10,7 @@ import {
   KeyRound,
   Lock,
   MessageSquare,
+  ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -18,15 +20,22 @@ import {
   MONTH_END_CLOSE_EVENT,
   readMonthEndClose,
   type MonthEndCloseRecord,
-} from "@/lib/finance/accounting-suite";
+} from "@/lib/finance/close-state";
 import {
   readViewerGovernance,
   VIEWER_GOVERNANCE_EVENT,
   writeViewerGovernance,
   type ViewerGovernanceState,
-} from "@/lib/viewer/governance";
-import { ViewerPortalBar, ViewerReadOnlyShield } from "@/components/viewer/ViewerPortalBar";
+} from "@/lib/viewer/state";
 import { GlassBadge, GlassButton, useToast } from "@/components/ui";
+
+const ViewerPortalBar = dynamic(
+  () => import("@/components/viewer/ViewerPortalBar").then((mod) => mod.ViewerPortalBar),
+  { ssr: false }
+);
+
+const MUTATION_BUTTON_RE =
+  /\b(add product|new product|create|new sale|checkout|complete sale|adjust stock|stock in|stock out|transfer|delete|remove|save changes|record expense|new po|approve|reject)\b/i;
 
 export function RolePortalGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -59,9 +68,13 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
   }
 
   const portal = ROLE_PORTALS[activeOrg.roleKey];
+  if (!portal) {
+    return <>{children}</>;
+  }
+
   const allowed = canAccessRoute(
     activeOrg.roleKey,
-    pathname,
+    pathname || "/",
     activeOrg.customPermissions
   );
 
@@ -164,9 +177,26 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
     viewerGov?.accessRequests.filter((r) => r.status === "pending").length ?? 0;
   const isViewer = activeOrg.roleKey === "viewer";
 
+  const handleViewerCaptureClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isViewer) return;
+    const btn = (e.target as HTMLElement | null)?.closest("button");
+    if (!btn) return;
+    if (btn.getAttribute("data-viewer-safe") === "true") return;
+    const label = `${btn.textContent || ""} ${btn.getAttribute("aria-label") || ""}`.trim();
+    if (MUTATION_BUTTON_RE.test(label)) {
+      e.preventDefault();
+      e.stopPropagation();
+      toast({
+        title: "Read-Only Viewer Portal",
+        description:
+          "Editing and creating records is disabled for Viewer accounts. Use 'Note to Admin' to request updates.",
+        tone: "info",
+      });
+    }
+  };
+
   return (
     <>
-      {/* Admin / Owner Governance Alerts from Accountant & Viewer Portals */}
       {portal.isFullControl &&
         (closeState?.status === "pending_admin_signoff" ||
           openViewerNotes > 0 ||
@@ -271,11 +301,21 @@ export function RolePortalGuard({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <ViewerReadOnlyShield enabled={isViewer}>
-        <div key={pathname} className="aurora-fade-slide">
-          {children}
-        </div>
-      </ViewerReadOnlyShield>
+      <div
+        data-aurora-readonly={isViewer ? "true" : undefined}
+        onClickCapture={handleViewerCaptureClick}
+      >
+        {isViewer && (
+          <div className="mb-3 flex items-center gap-2 rounded-xl border border-sky-400/20 bg-sky-500/[0.06] px-3 py-1.5 text-[11px] text-sky-200">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+            <span>
+              <strong>Read-Only Shield Active:</strong> You can inspect dashboards, search, filter,
+              and export permitted reports. Mutations are protected.
+            </span>
+          </div>
+        )}
+        {children}
+      </div>
     </>
   );
 }

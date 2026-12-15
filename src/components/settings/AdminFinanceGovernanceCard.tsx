@@ -13,11 +13,12 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import {
+  getDefaultCloseRecord,
   MONTH_END_CLOSE_EVENT,
   readMonthEndClose,
   writeMonthEndClose,
   type MonthEndCloseRecord,
-} from "@/lib/finance/accounting-suite";
+} from "@/lib/finance/close-state";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   GlassBadge,
@@ -49,7 +50,7 @@ export function AdminFinanceGovernanceCard() {
   ) as "BDT" | "SAR" | "USD";
 
   const [closeRecord, setCloseRecord] = React.useState<MonthEndCloseRecord>(() =>
-    readMonthEndClose(orgScopeId)
+    getDefaultCloseRecord()
   );
 
   React.useEffect(() => {

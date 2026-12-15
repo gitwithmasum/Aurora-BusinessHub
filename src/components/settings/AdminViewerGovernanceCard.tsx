@@ -13,12 +13,13 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { resolveIndustryKey, useWorkspace } from "@/context/WorkspaceContext";
 import {
+  getDefaultViewerGovernanceState,
   readViewerGovernance,
   VIEWER_GOVERNANCE_EVENT,
   writeViewerGovernance,
   type ViewerGovernancePolicy,
   type ViewerGovernanceState,
-} from "@/lib/viewer/governance";
+} from "@/lib/viewer/state";
 import {
   FormField,
   GlassBadge,
@@ -42,7 +43,7 @@ export function AdminViewerGovernanceCard() {
   const orgScopeId = activeOrg?.organizationId || `preview-${industryKey}`;
 
   const [gov, setGov] = React.useState<ViewerGovernanceState>(() =>
-    readViewerGovernance(orgScopeId)
+    getDefaultViewerGovernanceState()
   );
 
   React.useEffect(() => {
