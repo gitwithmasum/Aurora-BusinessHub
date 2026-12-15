@@ -1,4 +1,4 @@
-const CACHE_VERSION = "aurora-pwa-v2";
+const CACHE_VERSION = "aurora-pwa-v3";
 const STATIC_ASSETS = [
   "/offline",
   "/favicon.ico",
@@ -68,12 +68,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for immutable Next static chunks and app icons
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname === "/favicon.ico"
-  ) {
+  // Never intercept Next.js build chunks — let Vercel CDN & browser HTTP cache
+  // handle immutable /_next/static/ assets natively to prevent stale ChunkLoadErrors.
+  if (url.pathname.startsWith("/_next/")) return;
+
+  // Cache-first for app icons & favicon
+  if (url.pathname.startsWith("/icons/") || url.pathname === "/favicon.ico") {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;

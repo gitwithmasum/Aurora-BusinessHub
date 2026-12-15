@@ -51,16 +51,43 @@ export function PwaProvider() {
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
 
+    // Auto-recover once if a stale Next.js chunk fails to load right after a new deploy
+    const recoverStaleChunk = (msg: string) => {
+      if (!/ChunkLoadError|Loading chunk .* failed|Failed to fetch dynamically imported module/i.test(msg)) {
+        return;
+      }
+      try {
+        const key = "aurora_chunk_reload_once";
+        if (window.sessionStorage.getItem(key) === "1") return;
+        window.sessionStorage.setItem(key, "1");
+        window.location.reload();
+      } catch {
+        // ignore
+      }
+    };
+
+    const handleWindowError = (event: ErrorEvent) => {
+      recoverStaleChunk(String(event.message || event.error?.message || ""));
+    };
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason = event.reason;
+      recoverStaleChunk(String(reason?.message || reason || ""));
+    };
+
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
     window.addEventListener("appinstalled", handleInstalled);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener("error", handleWindowError);
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
       window.removeEventListener("appinstalled", handleInstalled);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("error", handleWindowError);
+      window.removeEventListener("unhandledrejection", handleUnhandledRejection);
     };
   }, []);
 
